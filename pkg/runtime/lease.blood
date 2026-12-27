@@ -1,0 +1,24 @@
+namespace runtime
+
+// The fixed upper bound protects the local host even if the client disappears.
+pub fn ttl(value: [u8]) -> Option<i32> {
+    if value.len() < 2 || value.len() > 5 { return .None }
+    let unit: i32 = match value[value.len() - 1] { 115 => 1, 109 => 60, _ => return .None }
+    let seconds: i32 = 0
+    for c in value[..value.len() - 1] {
+        if c < 48 || c > 57 { return .None }
+        seconds = seconds * 10 + c.to_i32() - 48
+    }
+    seconds *= unit
+    if seconds < 1 || seconds > 3600 { return .None }
+    .Some(seconds)
+}
+
+test "finite lease duration" {
+    assert ttl("10m") == .Some(600)
+    assert ttl("3600s") == .Some(3600)
+    assert ttl("61m") is .None
+    assert ttl("0s") is .None
+    assert ttl("1h") is .None
+    assert ttl("-5s") is .None
+}

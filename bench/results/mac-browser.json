@@ -1,0 +1,141 @@
+{
+  "host": {
+    "macos": "27.2.1",
+    "python": "3.9.6",
+    "model": "Apple M5 Pro",
+    "ram_bytes": 51539607552,
+    "revision": "e7c85708dfab5ff4815e8ff55b45034bb5f99199",
+    "sha256": {
+      "blood-sandbox": "f797dd8ac41ecc69ad14529b957b15f4f2c055c4b083f35d34aedb7a09c9be10",
+      "Image": "688bddc50a8df6972ec29014bfca87393acb38e2a39ceebbc8fdab90873aa3e6",
+      "initramfs.gz": "3439b3a417f3f83f099df506f2f64c9532d2825d408fe0505ad1d3fe4a079ba7",
+      "base.sqfs": "785921e61d854912713a423d05b876f5040b8f70560bf907ab73d0f1cdb0f99d",
+      "browser.sqfs": "f7cc7b71f49eae561bf1784af9535b065b3beace709e9e7596fae267082beca8",
+      "offline.html": "468649441ddbfc10d8d2df7e5dd44b75bd421c89f72a56c945f560f859425cfd",
+      "blood-browser-macos-arm64": "b02733ea2353360679869e22c37fc060a695b22767d3a3339894ea3abcf9133f"
+    }
+  },
+  "cleanup": "passed",
+  "version": "blood-browser 0.1.1",
+  "outputs": {
+    "native": {
+      "sha256": "6b6fedff95893f54a957dc59a6f44bac5f809469f703674326185042f35f2f8c",
+      "size": 19474
+    },
+    "guest": {
+      "sha256": "b082e771cd1d74057e2e358e6030a153da886dce43735baafded945ab82ce862",
+      "size": 19336
+    }
+  },
+  "stages": {
+    "create_ns": 192644041,
+    "destroy_ns": 6355625
+  },
+  "prime": {
+    "native_ns": 13989000,
+    "fresh_ns": 208954708,
+    "warm_ns": 11162375
+  },
+  "screenshots": [
+    {
+      "fresh_ns": 210698958,
+      "warm_ns": 8712459,
+      "native_ns": 14100333
+    },
+    {
+      "warm_ns": 8138792,
+      "native_ns": 14196208,
+      "fresh_ns": 204907041
+    },
+    {
+      "native_ns": 15337125,
+      "fresh_ns": 206263750,
+      "warm_ns": 8239875
+    },
+    {
+      "fresh_ns": 208459292,
+      "warm_ns": 8443209,
+      "native_ns": 14188375
+    },
+    {
+      "warm_ns": 7467500,
+      "native_ns": 14004375,
+      "fresh_ns": 207704833
+    },
+    {
+      "native_ns": 15154208,
+      "fresh_ns": 206500500,
+      "warm_ns": 8477459
+    },
+    {
+      "fresh_ns": 220077291,
+      "warm_ns": 8872667,
+      "native_ns": 15006000
+    },
+    {
+      "warm_ns": 8059834,
+      "native_ns": 15002500,
+      "fresh_ns": 220176084
+    },
+    {
+      "native_ns": 15184834,
+      "fresh_ns": 217451500,
+      "warm_ns": 8572583
+    },
+    {
+      "fresh_ns": 221791292,
+      "warm_ns": 8823250,
+      "native_ns": 16255458
+    },
+    {
+      "warm_ns": 8516542,
+      "native_ns": 16606166,
+      "fresh_ns": 228502417
+    },
+    {
+      "native_ns": 16845917,
+      "fresh_ns": 223108292,
+      "warm_ns": 10969167
+    },
+    {
+      "fresh_ns": 219706458,
+      "warm_ns": 8927875,
+      "native_ns": 14747833
+    },
+    {
+      "warm_ns": 8084334,
+      "native_ns": 14573500,
+      "fresh_ns": 220385792
+    },
+    {
+      "native_ns": 16248958,
+      "fresh_ns": 214503084,
+      "warm_ns": 9083833
+    },
+    {
+      "fresh_ns": 203143667,
+      "warm_ns": 8169875,
+      "native_ns": 14621042
+    },
+    {
+      "warm_ns": 8296750,
+      "native_ns": 15318000,
+      "fresh_ns": 222848417
+    },
+    {
+      "native_ns": 15958166,
+      "fresh_ns": 216992000,
+      "warm_ns": 8688084
+    },
+    {
+      "fresh_ns": 214235709,
+      "warm_ns": 8633167,
+      "native_ns": 15268417
+    },
+    {
+      "warm_ns": 8162125,
+      "native_ns": 14814542,
+      "fresh_ns": 222143583
+    }
+  ]
+}

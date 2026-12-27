@@ -1,0 +1,28 @@
+namespace runtime
+
+// A runtime is a physical disk. JS and TS share one Node installation.
+pub fn disk(lang: wire.Language) -> i32 {
+    match lang {
+        .Blood => 1, .Python => 2, .JavaScript | .TypeScript => 4, .Bash => 8
+    }
+}
+
+pub fn languages(names: str) -> Option<i32> {
+    if names == "none" { return .Some(0) }
+    if names == "" || names.len() > 96 { return .None }
+    let bits: i32 = 0
+    for name in names.split(",") {
+        let .Some(lang) = wire.language(name) else { return .None }
+        bits = bits | disk(lang)
+    }
+    .Some(bits)
+}
+
+test "disk selection" {
+    assert languages("none") == .Some(0)
+    assert languages("blood,python,js,ts,bash") == .Some(15)
+    assert languages("python,python") == .Some(2)
+    assert languages("python,") is .None
+    assert languages("none,bash") is .None
+    assert languages("../blood") is .None
+}

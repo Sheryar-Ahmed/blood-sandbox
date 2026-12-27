@@ -1,0 +1,18 @@
+namespace app
+
+// Simulate mirrors with local timers. Nothing goes over the network.
+fn mirror(name: str, ms: i64) -> str
+    needs { std.tasks.Tasks } fails { std.tasks.Cancelled } {
+    std.tasks.sleep(std.time.millis(ms))?
+    name.clone()
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.tasks.Cancelled } {
+    provide { std.tasks.PoolTasks } {
+        let winner = race_ok {
+            mirror("east", 10)?,
+            mirror("west", 80)?,
+        }
+        std.sys.Stdio.write_out("First reply: $winner\n")?
+    }
+}

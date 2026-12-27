@@ -1,0 +1,194 @@
+{
+  "host": {
+    "macos": "27.2.1",
+    "python": "3.9.6",
+    "model": "Apple M5 Pro",
+    "ram_bytes": 51539607552,
+    "revision": "d8239926ff59c6b6709e25b0e6ce64d61676ea6b",
+    "sha256": {
+      "blood-sandbox": "baeec3ef501943bfa89dbc689785fea88c1e1243be76500ef9104f65a7d4b79c",
+      "Image": "688bddc50a8df6972ec29014bfca87393acb38e2a39ceebbc8fdab90873aa3e6",
+      "initramfs.gz": "98c932f5fac8355331ad6ac27098787794fb620150403470cb557dd99615df43",
+      "base.sqfs": "785921e61d854912713a423d05b876f5040b8f70560bf907ab73d0f1cdb0f99d",
+      "python.sqfs": "6b18436464cd912d73fa5e4da6ac821f2795113161730b342487586196514024",
+      "browser.sqfs": "f7cc7b71f49eae561bf1784af9535b065b3beace709e9e7596fae267082beca8",
+      "blood-browser-macos-arm64": "b02733ea2353360679869e22c37fc060a695b22767d3a3339894ea3abcf9133f",
+      "mac_tasks.py": "8ca0136896b26c0db15a102a93989f8030d78b700bc398f2d42db4a92985a89a"
+    }
+  },
+  "cleanup": "passed",
+  "browser": "blood-browser 0.1.1",
+  "guest_python": "Python 3.13.5",
+  "png_sha256": {
+    "native": [
+      "07abc91750dc227b01f238f047773fab2eb06178c0fb5f32b1f2c6ede9836905",
+      "1aaff81ce4cd14a26366aa159bd12d2d3a027055119f4f4ba763f3d1930aeab3",
+      "977a1224bd7adad32071cac6d23d4b0dbe27d908c7101ec9b8e60ef7692d8edb",
+      "4d208a85bcd0b875f7251288f88d189f80942379a6d09b6390f14fe56f2c4e4b",
+      "32e402081fc51077cb3399108f85d57c64b317d65099d3cb0477a03f42d3d3a6",
+      "60352db7c29b28bad467eb89ef1baa211fdd54a0c33085e7d2f8292f457ea8ba",
+      "923598fe0ccffb129630752e47a0aad19cb5e722802a1a84eb30925ea0a8098d",
+      "450be7febbd59eda29a24067aa7a326504e5ce57b661025a1adc925394f8b94e",
+      "95f215c0fd84132acf368c4c34c47e69c422fa2740a2fd72d065ae14d19951b9",
+      "b7098fb1b1aee390d8c74a80605689ddd0ecf61bf07d4b606a21aad0c6125a3f"
+    ],
+    "guest": [
+      "ab86433e66b28f0105120de35e0cdb32beb9e1b2678a3494750d0fdf0bd61fcf",
+      "e9493198363f48d7727000396f33d350a435f110923e00d6f6587dde7ddf3db4",
+      "4a192023abd86f7fe4cbe209faac012a5aa6a170bad512dbe2cc01fc04519026",
+      "38cf3f20314c08586fb90ff1260939e1ad5e766cf677732cb4afb07ff10620fc",
+      "d5b15d757bad5b171bef00b72d126ece20d12b3b1c23b8b8a24280cbbb7b7e49",
+      "bcca253c4700810d4e3b47c6eb1aaf959f8cffc6989816083dc6d86d6f6f7391",
+      "0d0e6a017b04d686d131334d7000047d15215b09a9349a49fce69de43759d625",
+      "e727ab897ac147e41af6753f0369e1219be11453d02942351c37ac753b0c8a77",
+      "94066ec458d61aaa660504e55e6f950778f9c905e3e9d4b9a9941b4bd52dfa79",
+      "240672a6b8fcfade9025d76e2d42b2299a269e102a8b49eea3832da47f3d949c"
+    ]
+  },
+  "batches": [
+    {
+      "task": "csv",
+      "ns": {
+        "native": 158896125,
+        "session": 693188250,
+        "fresh": 3156109459
+      }
+    },
+    {
+      "task": "markdown",
+      "ns": {
+        "native": 40557375,
+        "session": 431877542,
+        "fresh": 3084016250
+      }
+    },
+    {
+      "task": "screenshot",
+      "ns": {
+        "native": 84357833,
+        "session": 443088708,
+        "fresh": 3087413333
+      }
+    },
+    {
+      "task": "csv",
+      "ns": {
+        "native": 154500959,
+        "fresh": 3135654209,
+        "session": 672539333
+      }
+    },
+    {
+      "task": "markdown",
+      "ns": {
+        "native": 39709125,
+        "fresh": 3083526125,
+        "session": 430644667
+      }
+    },
+    {
+      "task": "screenshot",
+      "ns": {
+        "native": 79277125,
+        "fresh": 3092581833,
+        "session": 438978125
+      }
+    },
+    {
+      "task": "csv",
+      "ns": {
+        "session": 673024666,
+        "native": 154134042,
+        "fresh": 3173750459
+      }
+    },
+    {
+      "task": "markdown",
+      "ns": {
+        "session": 425315833,
+        "native": 40478167,
+        "fresh": 3075575500
+      }
+    },
+    {
+      "task": "screenshot",
+      "ns": {
+        "session": 438720959,
+        "native": 81618334,
+        "fresh": 3107663250
+      }
+    },
+    {
+      "task": "csv",
+      "ns": {
+        "session": 666428375,
+        "fresh": 3153957250,
+        "native": 154753458
+      }
+    },
+    {
+      "task": "markdown",
+      "ns": {
+        "session": 429715417,
+        "fresh": 3080189125,
+        "native": 41642417
+      }
+    },
+    {
+      "task": "screenshot",
+      "ns": {
+        "session": 444661875,
+        "fresh": 3098940875,
+        "native": 81093125
+      }
+    },
+    {
+      "task": "csv",
+      "ns": {
+        "fresh": 3158571708,
+        "native": 153427458,
+        "session": 678485375
+      }
+    },
+    {
+      "task": "markdown",
+      "ns": {
+        "fresh": 3108993125,
+        "native": 40999750,
+        "session": 416446125
+      }
+    },
+    {
+      "task": "screenshot",
+      "ns": {
+        "fresh": 3072829417,
+        "native": 78494833,
+        "session": 435067459
+      }
+    },
+    {
+      "task": "csv",
+      "ns": {
+        "fresh": 3148094667,
+        "session": 677915208,
+        "native": 150046583
+      }
+    },
+    {
+      "task": "markdown",
+      "ns": {
+        "fresh": 3065957375,
+        "session": 411826583,
+        "native": 38874917
+      }
+    },
+    {
+      "task": "screenshot",
+      "ns": {
+        "fresh": 3106644583,
+        "session": 436840375,
+        "native": 79735875
+      }
+    }
+  ]
+}

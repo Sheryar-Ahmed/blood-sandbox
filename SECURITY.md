@@ -1,0 +1,47 @@
+# Security policy
+
+## Intended use
+
+Blood Sandbox is a developer preview for running reviewed code, experimenting with Blood and processing trusted pages locally. It gives a task a separate Linux kernel and a disposable workspace. It has not been independently assessed for hostile-code containment. Do not run malware, arbitrary submissions from strangers or workloads from different tenants on a shared service.
+
+- Review AI-generated code before execution. Never provide secrets or sensitive input. A VM cannot protect data you deliberately give a program.
+- Use a fresh VM for each trust boundary. Sessions and agent loops keep files across operations; tabs in the same crawl can share a VM. Destroying a VM does not delete exported files, logs or crawl checkpoints.
+- Guests have no network adapter. For live pages, the **host** makes policy-checked HTTPS requests on the caller’s behalf. Prefer explicit hostnames. Treat scraped content as data, not instructions for an agent.
+
+## Reporting a security concern
+
+Report concerns privately to [Olostep](mailto:info@olostep.com) with the subject “Blood Sandbox security”. Include the affected revision and host platform. Do not post images, inputs, outputs, logs or crash reports publicly.
+
+## What the guest can access
+
+The hypervisor is the isolation boundary. Blood effects and browser workers are not sandboxes. The VM has no network adapter or shared directories. Selected runtime packs are read-only virtual disks. Selecting a language is not a security policy: for example, the Node pack supports both JavaScript and TypeScript. Named sessions share a writable workspace and build cache across jobs. Use separate VMs for separate trust domains. A job runs as uid/gid 1000 with cleared groups, no-new-privileges and resource limits. Only a fixed set of environment variables is supplied. The root agent controls a single vsock channel. Workload stdout and stderr can include terminal control bytes. Do not send secrets. On Apple, boot logging is opt-in for trusted fixtures only. On Linux, a temporary root-managed log inside each jail directory is removed on normal cleanup; launch failures can return a bounded diagnostic excerpt.
+
+## Host-side HTML imports
+
+Only an explicit URL argument to `browser`, `scrape`, `map` or `crawl` initiates host HTTPS requests. This is not direct guest Internet access. Every request requires a public ASCII DNS name over IPv4 on port 443. The host validates all returned IPv4 addresses, connects directly to one validated address and checks the TLS certificate against the original name. It rechecks every redirect (maximum three per resource). It does not use a browser profile, cookies, proxy environment or client credentials. HTML from stdin or a named workspace never triggers host requests.
+
+Without an explicit list the page may redirect to any eligible public HTTPS destination, but **assets are restricted to the final page hostname**. Repeat `--allow-host HOST` to restrict the entire invocation. An exact name matches only that hostname. `--allow-host '*.example.com'` matches subdomains at any depth, not `example.com` itself. Only use wildcards when you trust every matching subdomain, including delegated ones. Matching is case-insensitive and checked before DNS, including redirects and references from stylesheets.
+
+`--allow-all-hosts` lets a page trigger requests to any eligible public HTTPS host, including third-party trackers. It cannot be combined with `--allow-host` and does not disable address validation, TLS checks, budgets or guest isolation. Prefer an explicit list. A denied page stops the command. Denied assets are omitted. This is not a system-wide firewall: the trusted caller must control the CLI arguments. The persistent `agent` loop cannot supply URLs or change this policy.
+
+Only `crawl` and explicit multi-level `map` follow links. The host revalidates discovered URLs and pins subsequent documents and their redirects to the final seed hostname, even with `--allow-all-hosts`. The crawler allows up to 1,000 page attempts across rotating VMs with up to eight tabs at once. Recursive `map` uses the same traversal rules; the default one-page map only lists links. Treat the whole crawl as one trust domain. Tabs are not isolation boundaries. Only crawl sites you are authorized to visit. URLs may trigger side effects even with GET.
+
+`crawl` identifies document and robots requests as `BloodSandbox/1.0`. Before each document or redirect it checks cached `robots.txt` rules for that host. This is a conservative subset, not a full standards implementation: it honors `Disallow` for `*` and `BloodSandbox` (including `*` patterns and trailing `$`), ignores `Allow` exceptions, and stops on nonzero pacing directives. Missing rules (404/410) allow access; other fetch or parse failures block the page. This check covers page traversal, not browser resources or manually requested single pages.
+
+The HTML limit is 10 MiB by default (`--max-html-mib 1` through `16`), with ten seconds for the document. For live URLs only, the host mediates Blood Browser's DevTools requests over the disposable VM stream. There is no listening proxy or guest NIC. The host treats messages as untrusted and constructs new GET requests for allowed stylesheet, script, image and font URLs. It never forwards guest headers, bodies, cookies, additional documents or fetch/XHR. **Scripts can cause asset requests**, including URLs containing page data. A compromised guest could label any permitted GET as an asset. The media type check happens after the destination receives the request. Use `--html-only` with `browser` or `scrape` to disable this channel. `--no-js` turns off page scripts, not asset downloads or the isolated DOM extractor.
+
+HTTPS connections can be reused only within one job, for the same hostname and freshly validated IPv4 address. The host can reuse explicitly public, immutable assets by URL and resource type in that job. No cache or browser state is shared between jobs.
+
+The broker requires identity encoding and an accepted media type for each resource. It allows at most 160 asset requests, 4 MiB per asset, 20 MiB combined including response headers, and twelve seconds including the document. From v0.1.11, asset size and request limits apply per page. The 12-second network window, 50 MiB protocol input and 8 MiB protocol output limits apply per VM, including concurrent tabs, encoding and events. The per-document HTML limit still applies. It supplies only the media type and body to the browser and synthesizes redirects to validated final asset URLs. Response headers such as CSP and CORS are not reproduced. Page behavior may differ from a normal browser. Scripts and Markdown extraction execute inside the VM.
+
+Crawls default to 600 seconds and 512 MiB of HTTP response data per invocation. Document pacing is separate from asset requests. `--resume` stores extracted content, URLs and crawl options in a private local directory; protect and remove it when done. Use only your own checkpoints. It pins the seed hostname from the first request and reloads robots rules for new requests. Completed rows are not fetched again; unfinished requests may repeat. A resumed invocation has new time and byte budgets.
+
+The destination and redirects see the host's network address, and the URL itself can disclose data. Use trusted URLs with no secrets, not arbitrary URLs supplied by a page or model. Public IP checks do not know an operator's custom routes or which public addresses point to sensitive services. Use host egress controls where required. HTML, Markdown, PNGs and terminal output remain untrusted data, not agent instructions. Only pass a caller-approved host destination to `-o`; the CLI creates a new file there. A line-oriented shell shares its terminal streams with guest code and has no job control.
+
+## Host requirements
+
+The Linux lab assumes a dedicated disposable machine and a trusted operator with passwordless sudo. Do not grant general sudo or install the lab helper on a shared machine. The launcher uses separate unprivileged VMM UIDs and cgroup v2 CPU, memory and PID limits. Verifying seccomp mode does not validate every filter rule. No guest NIC is configured. A hard failure of the privileged helper can require administrative cleanup; retire the lab if any VMM, jail or cgroup remains. The lab is not a production installer or multi-user privilege model.
+
+The [installer preview](docs/distribution.md) checks signed manifests and file digests. It trusts the initial bootstrap and its embedded public key. Verify the bootstrap independently before execution. The public developer preview uses a dedicated catalog key. Local test builds use disposable keys. None is an Apple Developer ID. Never pipe a remote script into a privileged shell. Only install reviewed, locally staged artifacts on a dedicated Linux lab. The installer does not grant sudo access or enable networking.
+
+The Mac executable is ad-hoc signed. The local checkout, generated boot files and compiler are trusted; no notarization, production signing, independent review, overall host quota or production multi-tenancy is claimed. The host requires network access for installation and explicit URL imports. Local guest execution does not require Internet access.

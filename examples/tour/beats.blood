@@ -1,0 +1,20 @@
+namespace app
+
+// One byte stores eight drum steps. XOR toggles a step.
+fn pattern(bits: u8) -> str {
+    let row = ""
+    for i in 0..8 {
+        let bit = 1u8 << i.to_u8()
+        row.push(if (bits & bit) != 0 { "x " } else { ". " })
+    }
+    row
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let kick = 17u8
+    std.sys.Stdio.write_out("kick   ${pattern(kick)}\n")?
+    std.sys.Stdio.write_out("snare  ${pattern(68)}\n")?
+    std.sys.Stdio.write_out("hat    ${pattern(255)}\n")?
+}
+
+test "silent bar" { assert pattern(0) == ". . . . . . . . " }

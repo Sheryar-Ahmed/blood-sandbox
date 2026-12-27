@@ -1,0 +1,85 @@
+namespace guest
+extern service Linux {
+    fn accept() -> i32 = "bs_accept";
+    fn read(mut data: [u8]) -> i32 = "bs_read";
+    fn write(data: [u8]) -> i32 = "bs_write";
+    fn stage(name: std.ffi.CStr, data: [u8]) -> i32 = "bs_stage";
+    fn spawn(data: [u8], compiling: i32) -> i32 = "bs_spawn";
+    fn next(mut data: [u8]) -> i32 = "bs_next";
+    fn wait() -> i32 = "bs_wait";
+}
+
+priv fn send(kind: wire.Kind, data: [u8]) -> bool needs { Linux } {
+    Linux.write(wire.encode(kind, data.len())) == 0 && Linux.write(data) == 0
+}
+
+priv fn execute(args: [u8], compiling: i32) -> i32 needs { Linux } {
+    if Linux.spawn(args, compiling) != 0 { return -1 }
+    let buf = std.bytes.Bytes.zeroed(8192)
+    loop {
+        // Positive byte count denotes stdout, negative stderr. Zero means EOF on both.
+        let n = Linux.next(mut buf.slice_mut(0, 8192))
+        if n == 0 { break }
+        if n < -8192 || n > 8192 { return -1 }
+        let kind: wire.Kind = if n > 0 { .Stdout } else { .Stderr }
+        let size = if n > 0 { n } else { -n }
+        if !send(kind, buf.view_range(0, size.to_u64())) { return -1 }
+    }
+    let status = Linux.wait()
+    if status < 0 || status > 255 { return -1 }
+    status
+}
+
+priv fn exit_frame(kind: wire.Kind, status: i32) -> u8 needs { Linux } {
+    if status < 0 || status > 255 { return 7 }
+    if send(kind, [status.to_u8()]) { 0 } else { 8 }
+}
+
+priv fn run_source(lang: wire.Language, source: [u8]) -> u8 needs { Linux } {
+    let staged = match lang {
+        .Blood => Linux.stage(c"/work/main.blood", source),
+        .Python => Linux.stage(c"/work/main.py", source),
+        .JavaScript => Linux.stage(c"/work/main.js", source),
+        .TypeScript => Linux.stage(c"/work/main.ts", source),
+        .Bash => Linux.stage(c"/work/main.sh", source)
+    }
+    if staged != 0 { return 4 }
+    let status = match lang {
+        .Blood => {
+            if Linux.stage(c"/work/package.blood", "Package { name: \"app\", toolchain: \"0.0.23\" }") != 0 { return 4 }
+            let result = execute(b"blood\0build\0app.main\0-o\0program\0", 1)
+            if result != 0 { return exit_frame(.CompileExit, result) }
+            execute(b"./program\0", 0)
+        },
+        .Python => execute(b"python3\0main.py\0", 0),
+        .JavaScript => execute(b"node\0main.js\0", 0),
+        .TypeScript => execute(b"node\0--experimental-strip-types\0main.ts\0", 0),
+        .Bash => execute(b"bash\0main.sh\0", 0)
+    }
+    exit_frame(.Exit, status)
+}
+
+priv fn request() -> u8 needs { Linux } {
+    let header: [u8; 4] = [0, 0, 0, 0]
+    if Linux.read(mut header) != 0 { return 1 }
+    let .Some(h) = wire.decode(header) else { return 2 }
+    if h.kind != .Exec && h.kind != .Code && h.kind != .Stream { return 2 }
+    let args = std.bytes.Bytes.zeroed(h.size)
+    if Linux.read(mut args.slice_mut(0, h.size)) != 0 { return 3 }
+    if h.kind == .Code {
+        let .Some(lang) = wire.from_code(args.view_of()[0]) else { return 3 }
+        return run_source(lang, args.view_range(1, h.size))
+    }
+    if !wire.valid_argv(args) { return 3 }
+    exit_frame(.Exit, execute(args, if h.kind == .Stream { 2 } else { 0 }))
+}
+
+pub fn main() -> u8 {
+    provide { Linux } {
+        if Linux.accept() != 0 { return 1 }
+        loop {
+            let result = request()
+            if result != 0 { return result }
+        }
+    }
+}

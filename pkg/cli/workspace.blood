@@ -1,0 +1,62 @@
+namespace cli
+
+priv fn filename(file: [u8]) -> bool {
+    if file.len() == 0 || file.len() > 128 || file[0] == 46 || file[0] == 45 { return false }
+    for c in file {
+        if c == 45 || c == 46 || c == 95 { continue }
+        if c >= 48 && c <= 57 { continue }
+        if c >= 65 && c <= 90 { continue }
+        if c < 97 || c > 122 { return false }
+    }
+    true
+}
+
+// Leave file creation to an ordinary workload, not the privileged guest agent.
+// Neither field becomes shell source; file contents never enter host argv.
+priv fn workspace(name: str, file: str, write: bool) -> u8 needs { Native, std.sys.Stdio, runtime.Backend } {
+    let args = std.bytes.Bytes.with_capacity(16384)
+    if write {
+        args.push_bytes(b"sh\0-ec\0tmp=$(busybox mktemp ./stamp.XXXXXX); printf '%s' \"$2\" >\"$tmp\"; busybox mv -fT \"$tmp\" \"./$1\"\0write\0")
+    } else {
+        args.push_bytes(b"sh\0-ec\0test -f \"./$1\" && test ! -L \"./$1\" || exit 1; exec cat \"./$1\"\0read\0")
+    }
+    args.push_bytes(file)
+    args.push_byte(0)
+    if write {
+        let .Ok(bytes) = try std.sys.Stdio.read_all_bytes(16128) else {
+            std.sys.Stdio.eprintln("write accepts at most 16128 bytes")
+            return 64
+        }
+        for c in bytes.view_of() {
+            if c == 0 {
+                std.sys.Stdio.eprintln("write expects text without NUL")
+                return 64
+            }
+        }
+        args.push_bytes(bytes)
+        args.push_byte(0)
+    }
+    if Native.connect(name) != 0 { std.sys.Stdio.eprintln("session unavailable"); return 125 }
+    defer Native.close_peer()
+    finish(runtime.run(.Exec, args))
+}
+
+// JSON encoding and HTTPS use the system Python standard library. Hand off
+// only these paths, without consulting PATH or a shell.
+priv fn adapter() -> u8 needs { Native, std.sys.Env, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError } {
+    let args = std.bytes.Bytes.with_capacity(256)
+    args.push_bytes(std.sys.Process.self_path()?)
+    args.push_byte(0)
+    for i in 0..81 {
+        let .Some(arg) = std.sys.Env.arg_bytes(i) else { break }
+        if i == 80 || args.len() + arg.len() > 65535 {
+            std.sys.Stdio.eprintln("too many arguments or argument bytes")
+            return 64
+        }
+        args.push_bytes(arg)
+        args.push_byte(0)
+    }
+    let _ = Native.adapter(args)
+    std.sys.Stdio.eprintln("requires /usr/bin/python3 (3.9+)")
+    125
+}

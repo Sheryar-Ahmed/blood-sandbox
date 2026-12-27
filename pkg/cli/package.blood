@@ -1,0 +1,9 @@
+Package {
+    name: "cli"
+    entry: "cli.main"
+    caps: [.Env, .Stdio, .Fs, .Process, .Scheduler]
+    deps: [Dep { name: "runtime", caps: [] }, Dep { name: "wire", caps: [] }]
+    ffi: Ffi { symbols: ["bs_configure", "bs_capacity", "bs_doctor", "bs_boot", "bs_stop", "bs_read", "bs_write", "bs_output", "bs_deadline", "bs_expired",
+        "bs_input", "bs_adapter", "bs_report", "bs_launch", "bs_bind", "bs_unbind", "bs_list", "bs_connect", "bs_absent", "bs_ready", "bs_remaining",
+        "bs_accept_client", "bs_peer_read", "bs_peer_write", "bs_close_peer"] }
+}

@@ -1,0 +1,14 @@
+namespace app
+
+fn subtotal(qty: u64) -> u64 { qty * 20 }
+fn shipping(qty: u64) -> u64 { if subtotal(qty) >= 60 { 0 } else { 5 } }
+fn total(qty: u64) -> u64 { subtotal(qty) + shipping(qty) }
+fn cents(credits: u64) -> u64 { credits * 100 }
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("3 items: ${total(3)} credits\n")?
+}
+
+test "three items ship free" { assert shipping(3) == 0 }
+test "receipt includes shipping" { assert total(1) == subtotal(1) + 5 }
+test "independent currency rule" { assert cents(2) == 200 }

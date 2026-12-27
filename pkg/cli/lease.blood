@@ -1,0 +1,103 @@
+namespace cli
+
+// Client uses the same exchange as a one-shot run; only the transport differs.
+layer Client: runtime.Backend needs { Native } {
+    fn boot() -> bool { true }
+    fn local_peer() -> bool { true }
+    fn stop() -> bool { true }
+    fn send(bytes: [u8]) -> bool { Native.peer_write(bytes) == 0 }
+    fn receive(mut bytes: [u8]) -> bool { Native.peer_read(mut bytes) == 0 }
+    fn output(stderr: bool, bytes: [u8]) -> bool {
+        Native.output(if stderr { 2 } else { 1 }, bytes) == 0
+    }
+}
+
+priv fn reply(kind: wire.Kind, bytes: [u8]) -> bool needs { Native } {
+    Native.peer_write(wire.encode(kind, bytes.len())) == 0 && Native.peer_write(bytes) == 0
+}
+
+// The lease owner validates both directions. Only normal workload completion
+// leaves a reusable VM; a broken or interrupted stream invalidates the lease.
+layer Relay: runtime.Backend needs { Native } {
+    fn boot() -> bool { false }
+    fn stop() -> bool { false }
+    fn send(bytes: [u8]) -> bool { Native.write(bytes) == 0 }
+    fn receive(mut bytes: [u8]) -> bool { Native.read(mut bytes) == 0 }
+    fn output(stderr: bool, bytes: [u8]) -> bool {
+        reply(if stderr { .Stderr } else { .Stdout }, bytes)
+    }
+}
+
+@derive(Copy)
+priv enum Action { Continue, Destroy, Fault }
+
+priv fn handle(disks: i32) -> Action needs { Native, runtime.Backend } {
+    let header: [u8; 4] = [0, 0, 0, 0]
+    if Native.peer_read(mut header) != 0 { return .Continue }
+    // Local control records have zero length and never reach the guest.
+    if header == [1, 7, 0, 0] { return .Destroy }
+    if header == [1, 8, 0, 0] {
+        let _ = Native.peer_write([1])
+        return .Continue
+    }
+    let .Some(h) = wire.decode(header) else { return .Continue }
+    let data = std.bytes.Bytes.zeroed(h.size)
+    if Native.peer_read(mut data.slice_mut(0, h.size)) != 0 || !runtime.valid(h.kind, data) { return .Continue }
+    // Full-duplex stdin is reserved for disposable guests.
+    if h.kind == .Stream { return .Continue }
+    if h.kind == .Code {
+        let .Some(lang) = wire.from_code(data.view_of()[0]) else { return .Continue }
+        if (disks & runtime.disk(lang)) == 0 {
+            // A disabled runtime is an admission error, not a compiler failure.
+            let _ = reply(.Failure, [3])
+            return .Continue
+        }
+    }
+    let remaining = Native.remaining()
+    if remaining <= 0 { return .Fault }
+    Native.deadline(if remaining < 15000 { remaining } else { 15000 })
+    let result = runtime.exchange(h.kind, data)
+    if Native.expired() != 0 {
+        let _ = reply(.Failure, [1])
+        return .Fault
+    }
+    match result {
+        .Completed(code) => { let _ = reply(.Exit, [code]); .Continue },
+        .CompileFailed(code) => { let _ = reply(.CompileExit, [code]); .Continue },
+        .Limit => { let _ = reply(.Failure, [2]); .Fault },
+        _ => .Fault
+    }
+}
+
+priv fn serve(name: str, seconds: i32, disks: i32) -> u8 needs { Native, runtime.Backend } {
+    let capacity = Native.capacity()
+    if capacity < 1 || Native.bind(name, seconds, if capacity < 4 { capacity } else { 4 }) != 0 { return 1 }
+    let requested = false
+    let healthy = Native.boot() == 0 && Native.ready() == 0
+    if healthy {
+        while Native.accept() == 0 {
+            let action = handle(disks)
+            if action is .Destroy { requested = true; break }
+            Native.close_peer()
+            if action is .Fault { break }
+        }
+    }
+    let stopped = Native.stop() == 0
+    let released = Native.release() == 0
+    if requested && stopped && released { let _ = Native.peer_write([1]) }
+    Native.close_peer()
+    if healthy && stopped && released { 0 } else { 1 }
+}
+
+priv fn control(name: str, destroy: bool) -> u8 needs { Native, std.sys.Stdio } {
+    let status = Native.connect(name)
+    if status == -2 && destroy { return 0 }
+    if status != 0 { std.sys.Stdio.eprintln("session unavailable"); return 1 }
+    defer Native.close_peer()
+    let ack: [u8; 1] = [0]
+    if Native.peer_write([1, if destroy { 7 } else { 8 }, 0, 0]) != 0 || Native.peer_read(mut ack) != 0 || ack[0] != 1 {
+        return if destroy && Native.absent() == 1 { 0 } else { 1 }
+    }
+    if !destroy { std.sys.Stdio.write_out("ready network=none\n") ?? () }
+    0
+}

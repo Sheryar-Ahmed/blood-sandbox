@@ -1,0 +1,6 @@
+{"minimal_bytes": 764831, "sha256": "60ad3e80fe7c76817e1c0f8ecd68780667b9a6cf113199369004e5c27637322e"}
+{"pair": 1, "encoding": "minimal", "ms": {"create": 380.673904, "first-id": 1.438803, "fresh-id": 382.115409, "warm-id": 5.204026, "destroy": 40.087941, "total": 427.413902}}
+{"pair": 2, "encoding": "minimal", "ms": {"create": 401.918564, "first-id": 1.664876, "fresh-id": 403.586353, "warm-id": 2.199985, "destroy": 41.631015, "total": 447.422083}}
+{"pair": 3, "encoding": "minimal", "ms": {"create": 400.78709, "first-id": 1.424068, "fresh-id": 402.213869, "warm-id": 1.008615, "destroy": 39.988865, "total": 443.213843}}
+{"pair": 4, "encoding": "minimal", "ms": {"create": 380.908001, "first-id": 1.895386, "fresh-id": 382.805539, "warm-id": 1.755207, "destroy": 39.481308, "total": 424.045228}}
+{"pair": 5, "encoding": "minimal", "ms": {"create": 380.910553, "first-id": 1.492598, "fresh-id": 382.404941, "warm-id": 2.466267, "destroy": 39.623544, "total": 424.498318}}

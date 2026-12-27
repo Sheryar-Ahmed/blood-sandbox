@@ -1,0 +1,220 @@
+namespace cli
+
+priv fn help_flag(value: str) -> bool {
+    value == "--help" || value == "-h"
+}
+
+// No disk selection, guest connection or platform checks on the help path.
+priv fn show_help(topic: str) -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let text = match topic {
+        "" => """
+Usage: blood-sandbox COMMAND [OPTIONS]
+
+Run code
+  playground     Try Blood in an editor with examples and offline guides
+  run            Run a file, stdin or a command in a fresh offline VM
+  shell          Open a disposable Linux shell with Blood
+  browser        Render HTML or an HTTPS snapshot to PNG or Markdown
+  scrape         Turn one live page into Markdown
+  map            List links on a page or explore a site by depth
+  crawl          Follow same-host links and return Markdown as JSON Lines
+  doctor         Check host and runtime configuration without booting
+
+Sessions
+  create         Start a named VM with a reusable workspace
+  exec           Run code or a command in an existing VM
+  write          Copy stdin to a file in a session
+  read           Return a file from a session
+  ls             List your sessions
+  inspect        Check whether a session is ready
+  destroy        Stop a session and discard its workspace
+
+Agents
+  agent          Keep a VM open for JSON Lines requests on stdin
+  --json help    Discover operations, limits and result phases
+  --json COMMAND Return one JSON object and preserve the exit code
+
+Help
+  help [COMMAND] Show all commands or details for one command (-h, --help)
+""",
+        "help" => """
+Usage: blood-sandbox help [COMMAND]
+       blood-sandbox COMMAND --help
+
+Use -h or --help to list all commands.
+""",
+        "run" => """
+Usage: blood-sandbox run [OPTIONS] FILE
+       blood-sandbox run [OPTIONS] --lang LANG FILE|-
+       blood-sandbox run [--count N] [OPTIONS] -- COMMAND [ARGS...]
+
+Run in a new VM. A file selects its language by extension. Use - for stdin.
+--count N must come first; run a command in 1-4 independent VMs.
+
+Examples:
+  blood-sandbox run hello.blood
+  blood-sandbox run --languages none -- id -u
+  blood-sandbox run --count 2 -- uname -sm
+""",
+        "playground" => """
+Usage: blood-sandbox playground [--ttl TIME]
+
+Start a disposable Blood project. Try run, edit, 6 * 7 or guide language.
+Type tour to see the demos. Try tour json, then flip to change the
+program and run it again. Try tour vault to break a randomized test.
+Type help for all playground commands.
+In the editor: Ctrl-R saves and runs, Ctrl-D saves, Ctrl-G cancels.
+
+Expressions compile separately, not as a stateful REPL. The project
+and compiler cache last until exit, Ctrl-D or expiry (default 10m,
+max 60m). Offline developer preview: only run code you trust.
+""",
+        "shell" => """
+Usage: blood-sandbox shell [--ttl TIME] [OPTIONS]
+
+One BusyBox sh process in a disposable VM. Keep variables and cwd until
+exit, Ctrl-D or expiry (default 10m, max 60m). Line input, no job control.
+You can also pipe a script on stdin. Input and output: 1 MiB each.
+""",
+        "browser" => """
+Usage: blood-sandbox browser screenshot|markdown URL|- [--viewport WxH] [-o PATH]
+       blood-sandbox browser screenshot|markdown --session ID --file NAME [-o PATH]
+
+HTML limit: 10 MiB by default. Set --max-html-mib N (1-16) per command.
+By default, CSS, scripts, images and fonts come only from the
+final page host. For URLs, choose a policy for page, redirects and assets:
+  --allow-host olostep.com      Exact hostname (repeat to add hosts)
+  --allow-host '*.olostep.com'  Subdomains at any depth, not olostep.com
+  --allow-all-hosts             Any public HTTPS host, including CDNs
+Do not mix --allow-all-hosts with --allow-host. Private IPs stay blocked.
+Use --no-js to disable page scripts. --html-only skips asset downloads.
+Limits: 160 requests, 4 MiB each, 20 MiB
+combined, 12 seconds including the document. With markdown from a URL
+or stdin, add --screenshot PNG for both outputs from one page in one VM.
+
+Requires the browser pack. Use - for HTML on stdin or a public HTTPS
+hostname. Blood Browser requests assets on demand through the host's
+allowlist, including assets added by scripts. No guest NIC or fetch/XHR.
+Sessions require --browser and use no network. Default: stdout; -o creates
+a new file. Default viewport: 1280x720, up to 2048x2048.
+
+Examples:
+  blood-sandbox browser screenshot olostep.com -o page.png
+  blood-sandbox browser screenshot olostep.com --allow-all-hosts -o full.png
+  blood-sandbox browser markdown www.olostep.com/quote --allow-host www.olostep.com --screenshot quote.png
+  blood-sandbox --json browser markdown - < page.html
+""",
+        "scrape" => """
+Usage: blood-sandbox scrape URL [-o PAGE.md] [--screenshot PAGE.png]
+
+Render one public HTTPS page as Markdown. Same options as browser markdown
+for URLs: --no-js, --html-only, --allow-host HOST and --allow-all-hosts.
+Requires the browser pack. See blood-sandbox help browser.
+""",
+        "map" => """
+Usage: blood-sandbox map URL [--limit N] [--max-depth N] [--no-js] [-o links.txt]
+
+List distinct same-host HTTPS links, one per line (1-1000, default 100).
+Default depth 1 lists links without visiting them. Depth 2-10 follows
+links to discover more, subject to robots.txt and crawl budgets. See help
+crawl for --concurrency, --delay-ms, --timeout and --max-download-mib.
+Requires the browser pack. See help browser for host rules.
+""",
+        "crawl" => """
+Usage: blood-sandbox crawl URL [--limit N] [--max-depth N] [--no-js] [-o pages.jsonl]
+
+Stream same-host pages in breadth-first order as JSON Lines. Blood Browser
+runs page scripts unless you pass --no-js. Checks robots.txt. Disposable
+VMs rotate during long crawls. Use only trusted sites you may crawl.
+
+  --limit N             1-1000 attempts including the start (default 5)
+  --max-depth N         0-10 link hops (default 1)
+  --concurrency N       1-8 tabs (default 3)
+  --delay-ms N          0-1000 ms between document starts (default 100)
+  --timeout SEC         1-3600 seconds for the crawl (default 600)
+  --max-download-mib N  1-2048 MiB network budget (default 512)
+  --resume DIR          Save or reuse private checkpoints; requires -o
+
+Each record is limited to 1 MiB. Use -o FILE for large --json crawls:
+the single JSON response has a 1 MiB stdout limit. FILE must be new.
+Requires the browser pack. --allow-host HOST and --allow-all-hosts apply
+to seed redirects and assets, never expanding which links are followed.
+""",
+        "agent" => """
+Usage: blood-sandbox agent [--ttl TIME] [OPTIONS]
+
+One disposable VM, one JSON result per line, no greeting. Send EOF to
+clean up. Use --json help to discover the operation fields. Requests
+can only select files and commands inside this VM, not host paths or URLs.
+
+Example requests (one per line):
+  {"op":"write","name":"answer","text":"42"}
+  {"op":"exec","argv":["cat","answer"]}
+""",
+        "write" => """
+Usage: blood-sandbox write ID NAME < FILE
+
+Create or replace a workspace file from stdin (up to 16128 bytes, no NUL).
+Use one simple name, not a host path. Run with exec ID -- sh NAME.
+""",
+        "read" => """
+Usage: blood-sandbox read ID NAME
+
+Return one regular file from the session workspace on stdout. The usual
+1 MiB output cap applies. With --json, binary data uses stdoutBase64.
+""",
+        "doctor" => """
+Usage: blood-sandbox doctor [OPTIONS]
+
+Check host configuration and the selected runtime packs without booting.
+""",
+        "create" => """
+Usage: blood-sandbox create --name ID [--ttl TIME] [OPTIONS]
+
+Keep a workspace between commands. TIME defaults to 10m (1s to 60m).
+Use 1-32 lowercase letters, digits, underscores or hyphens for ID.
+
+Example: blood-sandbox create --name demo --ttl 5m --languages blood,python
+""",
+        "exec" => """
+Usage: blood-sandbox exec ID FILE
+       blood-sandbox exec ID --lang LANG FILE|-
+       blood-sandbox exec ID -- COMMAND [ARGS...]
+
+Use the workspace and runtimes selected at creation. Use - for stdin.
+
+Example: blood-sandbox exec demo -- id -u
+""",
+        "ls" => """
+Usage: blood-sandbox ls
+
+List your named sessions on this host.
+""",
+        "inspect" => """
+Usage: blood-sandbox inspect ID
+
+Check readiness and network status without running a guest command.
+""",
+        "destroy" => """
+Usage: blood-sandbox destroy ID
+
+Stop the named VM and permanently discard its workspace.
+""",
+        _ => {
+            std.sys.Stdio.eprintln("Unknown help topic. Run 'blood-sandbox help' to list commands.")
+            return 64
+        }
+    }
+    std.sys.Stdio.write_out("$text\n")?
+    if topic == "agent" || topic == "shell" || topic == "run" || topic == "create" || topic == "doctor" {
+        std.sys.Stdio.write_out("""
+
+Options:
+  --languages LIST  Comma-separated: blood,python,javascript,typescript,bash
+                    Default: blood for commands. Use none for shell only.
+  --browser         Attach the optional Blood Browser disk
+""")?
+        std.sys.Stdio.write_out("\n")?
+    }
+    0
+}

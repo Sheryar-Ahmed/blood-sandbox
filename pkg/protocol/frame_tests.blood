@@ -1,0 +1,24 @@
+namespace wire
+
+test "argv and type admission" {
+    assert !valid_argv(b"\0")
+    assert !valid_argv(b"one")
+    assert valid_argv(b"a\0\0")
+    for lang in [Language.Blood, Language.Python, Language.JavaScript, Language.TypeScript, Language.Bash] {
+        assert from_code(code(lang)) == .Some(lang)
+    }
+    assert decode([1, 6, 0, 2]) is .None
+    assert decode([1, 10, 0, 0]) is .None
+    assert decode(encode(.Stream, 4)) is .Some(s) && s.kind == .Stream && s.size == 4
+}
+
+test "validate header before accepting its payload" {
+    assert decode([1, 1, 64, 1]) is .None
+    assert decode([2, 1, 0, 1]) is .None
+    assert decode([1, 4, 0, 2]) is .None
+    assert decode([1, 0, 0, 1]) is .None
+    assert decode([1, 2, 0, 0]) is .None
+    assert decode([1]) is .None
+    let h = decode(encode(.Stdout, 16384))
+    assert h is .Some(v) && v.size == 16384 && v.kind == .Stdout
+}

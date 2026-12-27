@@ -1,0 +1,10 @@
+namespace app
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let log = std.bytes.Bytes.new()
+    for _ in 0..1000 {
+        log.push_str("GET /quote 200\n")
+    }
+    let packed = std.compress.gzip.compress(log.view_of())
+    std.sys.Stdio.write_out("${log.len()} bytes -> ${packed.len()} gzip bytes\n")?
+}

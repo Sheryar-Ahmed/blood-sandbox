@@ -1,0 +1,32 @@
+namespace wire
+
+// A single NUL-terminated vector. Empty arguments are allowed after argv[0].
+pub fn valid_argv(data: [u8]) -> bool {
+    if data.len() == 0 || data.len() > 16384 || data[0] == 0 || data[data.len() - 1] != 0 { return false }
+    let count: u64 = 0
+    for byte in data { if byte == 0 { count += 1 } }
+    count <= 64
+}
+
+@derive(Copy, Eq, Show)
+pub enum Kind { Exec, Stdout, Stderr, Exit, Code, CompileExit, Failure, Stream }
+
+@derive(Copy)
+pub struct Header { kind: Kind, size: u64 }
+
+pub fn encode(kind: Kind, size: u64) -> [u8; 4] requires size <= 16384 {
+    let tag: u8 = match kind { .Exec => 1, .Stdout => 2, .Stderr => 3, .Exit => 4, .Code => 5, .CompileExit => 6, .Failure => 9, .Stream => 10 }
+    [1, tag, (size / 256).to_u8(), (size % 256).to_u8()]
+}
+
+pub fn decode(b: [u8]) -> Option<Header> {
+    if b.len() != 4 || b[0] != 1 { return .None }
+    let size = b[2].to_u64() * 256 + b[3].to_u64()
+    if size == 0 || size > 16384 { return .None }
+    let kind: Kind = match b[1] {
+        1 => .Exec, 2 => .Stdout, 3 => .Stderr, 4 if size == 1 => .Exit,
+        5 => .Code, 6 if size == 1 => .CompileExit, 9 if size == 1 => .Failure, 10 => .Stream,
+        _ => return .None
+    }
+    .Some(Header { kind, size })
+}

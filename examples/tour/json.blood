@@ -1,0 +1,19 @@
+namespace app
+
+@derive(std.Json)
+struct Observation {
+    @std.Json(rename: "target")
+    name: str,
+    @std.Json(omit_empty: true)
+    crater: Option<str>,
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let moon = Observation { name: "Mimas", crater: .Some("Herschel") }
+    std.sys.Stdio.write_out("${std.json.encode(moon)}\n")?
+}
+
+test "missing crater is omitted" {
+    let moon = Observation { name: "Mimas", crater: .None }
+    assert std.json.encode(moon) == "{\"target\":\"Mimas\"}"
+}

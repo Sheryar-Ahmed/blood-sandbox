@@ -1,0 +1,45 @@
+namespace cli
+
+// Separate host processes keep all native VZ handles confined to a single run.
+// Buffer at most four bounded results, then emit in request order.
+priv fn parallel(next: u64) -> u8 needs { Native, std.tasks.Tasks, std.sys.Process, std.sys.Env, std.sys.Stdio } fails { std.sys.IoError } {
+    let count: u64 = match std.sys.Env.arg(2) ?? "" {
+        "1" => 1, "2" => 2, "3" => 3, "4" => 4, _ => 0
+    }
+    if count == 0 || (std.sys.Env.arg(next) ?? "") != "--" || std.sys.Env.arg(next + 1) is .None {
+        std.sys.Stdio.eprintln("usage: blood-sandbox run --count 1..4 -- COMMAND [ARGS...]")
+        return 64
+    }
+    if Native.capacity() < count.to_i32() {
+        std.sys.Stdio.eprintln("insufficient CPU or memory for requested VM count")
+        return 125
+    }
+    let child = std.sys.command(std.sys.Process.self_path()?)
+    child.args.push("run")
+    for i in 3..(next + 1) { child.args.push(std.sys.Env.arg(i) ?? "") }
+    child.env = .Some(Vec.new())
+    child.timeout_ns = 40000000000
+    let size: u64 = 0
+    for n in (next + 1)..(next + 66) {
+        let .Some(arg) = std.sys.Env.arg(n) else { break }
+        size += arg.len() + 1
+        if size > 16384 || n == next + 65 || (n == next + 1 && arg == "") { return 64 }
+        child.args.push(arg)
+    }
+    let jobs: Vec<std.sys.Command> = Vec.new()
+    for _ in 0..count { jobs.push(child.clone()) }
+    let results = std.tasks.par_map(jobs) { job => try std.sys.Process.run_status(job) }
+    let code: u8 = 0
+    for n in 0..count {
+        let label = "[vm ${n + 1}] "
+        match results[n] {
+            .Ok(out) => {
+                if out.stdout != "" { std.sys.Stdio.write_out("$label${out.stdout}")? }
+                if out.stderr != "" { std.sys.Stdio.write_err_bytes("$label${out.stderr}")? }
+                if code == 0 { code = match out.status { .Code(c) => c, _ => 125 } }
+            },
+            .Err(_) => { std.sys.Stdio.eprintln("$label runner failed"); code = 125 }
+        }
+    }
+    code
+}

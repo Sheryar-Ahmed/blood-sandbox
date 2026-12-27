@@ -1,0 +1,36 @@
+#!/bin/sh
+set -eu
+export PATH=/bin
+/bin/busybox chmod 0755 /
+mount -t devtmpfs devtmpfs /dev
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t tmpfs -o size=128m,nosuid,nodev,mode=1777 tmpfs /tmp
+mount -t tmpfs -o size=256m,nosuid,nodev,uid=1000,gid=1000,mode=0700 tmpfs /work
+for module in rng-core virtio-rng vsock vmw_vsock_virtio_transport_common vmw_vsock_virtio_transport virtio_blk squashfs overlay; do
+    if [ -f /modules/$module.ko ]; then insmod /modules/$module.ko; fi
+done
+# Only host-selected block devices exist. Do not signal ready on a partial mount.
+count=invalid
+read -r cmdline < /proc/cmdline
+for arg in $cmdline; do
+    case "$arg" in bs.disks=*) count=${arg#*=} ;; esac
+done
+case "$count" in 0|1|2|3|4|5|6) ;; *) exit 1 ;; esac
+layers=
+for dev in a b c d e f; do
+    [ "$count" -gt 0 ] || break
+    mount -t squashfs -o ro,nosuid,nodev /dev/vd$dev /layer-$dev
+    layers=/layer-$dev${layers:+:$layers}
+    count=$((count - 1))
+done
+case "$layers" in
+    *:*) mount -t overlay -o ro,nosuid,nodev,lowerdir="$layers" overlay /tools ;;
+    ?*) mount -o bind "$layers" /tools ;;
+esac
+if [ -n "$layers" ]; then
+    /bin/busybox ln -s /tools/bin/* /bin/
+fi
+/bin/agent || echo "guest agent failed: $?" >&2
+# Keep PID 1 alive until the host has read the final response and stops the VM.
+exec sleep 60

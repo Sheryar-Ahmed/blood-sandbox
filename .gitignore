@@ -1,0 +1,12 @@
+.build/
+node_modules/
+dist/
+.blood/
+.DS_Store
+__pycache__/
+.env*
+*.pem
+*.p12
+*.key
+*.log
+*.dSYM/

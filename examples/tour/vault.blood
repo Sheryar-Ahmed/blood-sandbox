@@ -1,0 +1,17 @@
+namespace app
+
+fn withdraw(balance: u64, amount: u64, locked: bool) -> u64 {
+    if locked || amount > balance { return balance }
+    balance - amount
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let remaining = withdraw(100, 42, true)
+    std.sys.Stdio.write_out("Locked balance: $remaining\n")?
+}
+
+test "locked money cannot leave" (seed: u64, mut random: std.Tape) {
+    let balance = random.pick(1000) + 1
+    let amount = random.pick(balance) + 1
+    assert withdraw(balance, amount, true) == balance
+}

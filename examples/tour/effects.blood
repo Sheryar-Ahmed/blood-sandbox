@@ -1,0 +1,24 @@
+namespace app
+
+fn save_note() -> u64
+    needs { std.sys.Fs, std.sys.Clock }
+    fails { std.sys.IoError } {
+    let stamp = std.sys.Clock.now()
+    std.sys.Fs.write_atomic("note.txt", b"hi")?
+    stamp
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    provide { std.sys.MemFs, std.sys.Clock.Fixed } {
+        let stamp = save_note()?
+        let note = std.sys.Fs.read("note.txt")?
+        std.sys.Stdio.write_out("${note.len()} bytes saved at $stamp\n")?
+    }
+}
+
+test "no real disk or clock" {
+    provide { std.sys.MemFs, std.sys.Clock.Fixed } {
+        assert save_note()? == 0
+        assert std.sys.Fs.read_text("note.txt")? == "hi"
+    }
+}

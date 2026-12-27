@@ -1,0 +1,38 @@
+name: Installer candidate
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'pkg/**'
+      - 'images/**'
+      - 'packaging/**'
+      - 'examples/**'
+      - 'Makefile'
+      - 'workspace.blood'
+      - 'LICENSE'
+      - '.github/workflows/installer.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  candidate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify pinned build tools
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: make bootstrap
+      - name: Test, cross-build, and audit a throwaway installer
+        run: python3 -B packaging/candidate.py

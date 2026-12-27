@@ -1,0 +1,562 @@
+{
+  "host": {
+    "macos": "27.2.1",
+    "python": "3.9.6",
+    "model": "Apple M5 Pro",
+    "ram_bytes": 51539607552,
+    "revision": "e7c85708dfab5ff4815e8ff55b45034bb5f99199",
+    "sha256": {
+      "blood-sandbox": "f797dd8ac41ecc69ad14529b957b15f4f2c055c4b083f35d34aedb7a09c9be10",
+      "Image": "688bddc50a8df6972ec29014bfca87393acb38e2a39ceebbc8fdab90873aa3e6",
+      "initramfs.gz": "3439b3a417f3f83f099df506f2f64c9532d2825d408fe0505ad1d3fe4a079ba7"
+    }
+  },
+  "cleanup": "passed",
+  "configured_mib": 512,
+  "levels": [
+    {
+      "guests": [
+        {
+          "boot": "c1fec6ea-b43c-4589-884c-fd8662baecfe",
+          "mem_total_kib": 477752
+        }
+      ],
+      "samples": [
+        {
+          "blood-sandbox": {
+            "rss_kib": [
+              10368
+            ],
+            "footprint_bytes": [
+              3179072
+            ]
+          },
+          "com.apple.Virtualization.VirtualMachine": {
+            "rss_kib": [
+              147632
+            ],
+            "footprint_bytes": [
+              114229800
+            ]
+          }
+        },
+        {
+          "blood-sandbox": {
+            "rss_kib": [
+              10368
+            ],
+            "footprint_bytes": [
+              3179072
+            ]
+          },
+          "com.apple.Virtualization.VirtualMachine": {
+            "rss_kib": [
+              147632
+            ],
+            "footprint_bytes": [
+              114229800
+            ]
+          }
+        },
+        {
+          "blood-sandbox": {
+            "rss_kib": [
+              10368
+            ],
+            "footprint_bytes": [
+              3179072
+            ]
+          },
+          "com.apple.Virtualization.VirtualMachine": {
+            "rss_kib": [
+              147632
+            ],
+            "footprint_bytes": [
+              114229800
+            ]
+          }
+        },
+        {
+          "blood-sandbox": {
+            "rss_kib": [
+              10368
+            ],
+            "footprint_bytes": [
+              3179072
+            ]
+          },
+          "com.apple.Virtualization.VirtualMachine": {
+            "rss_kib": [
+              147632
+            ],
+            "footprint_bytes": [
+              114229800
+            ]
+          }
+        },
+        {
+          "blood-sandbox": {
+            "rss_kib": [
+              10368
+            ],
+            "footprint_bytes": [
+              3179072
+            ]
+          },
+          "com.apple.Virtualization.VirtualMachine": {
+            "rss_kib": [
+              147632
+            ],
+            "footprint_bytes": [
+              114229800
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "guests": [
+        {
+          "boot": "c1fec6ea-b43c-4589-884c-fd8662baecfe",
+          "mem_total_kib": 477752
+        },
+        {
+          "boot": "4579ce19-194c-4472-a054-b225649443f3",
+          "mem_total_kib": 477752
+        }
+      ],
+      "samples": [
+        {
+          "blood-sandbox": {
+            "rss_kib": [
+              10368,
+              10336
+            ],
+            "footprint_bytes": [
+              3179072,
+              3146304
+            ]
+          },
+          "com.apple.Virtualization.VirtualMachine": {
+            "rss_kib": [
+              147680,
+              147888
+            ],
+            "footprint_bytes": [
+              114262568,
+              114475560
+            ]
+          }
+        },
+        {
+          "blood-sandbox": {
+            "rss_kib": [
+              10368,
+              10336
+            ],
+            "footprint_bytes": [
+              3179072,
+              3146304
+            ]
+          },
+          "com.apple.Virtualization.VirtualMachine": {
+            "rss_kib": [
+              147680,
+              147888
+            ],
+            "footprint_bytes": [
+              114262568,
+              114475560
+            ]
+          }
+        },
+        {
+          "blood-sandbox": {
+            "rss_kib": [
+              10368,
+              10336
+            ],
+            "footprint_bytes": [
+              3179072,
+              3146304
+            ]
+          },
+          "com.apple.Virtualization.VirtualMachine": {
+            "rss_kib": [
+              147680,
+              147888
+            ],
+            "footprint_bytes": [
+              114262568,
+              114475560
+            ]
+          }
+        },
+        {
+          "blood-sandbox": {
+            "rss_kib": [
+              10368,
+              10336
+            ],
+            "footprint_bytes": [
+              3179072,
+              3146304
+            ]
+          },
+          "com.apple.Virtualization.VirtualMachine": {
+            "rss_kib": [
+              147680,
+              147888
+            ],
+            "footprint_bytes": [
+              114262568,
+              114475560
+            ]
+          }
+        },
+        {
+          "blood-sandbox": {
+            "rss_kib": [
+              10368,
+              10336
+            ],
+            "footprint_bytes": [
+              3179072,
+              3146304
+            ]
+          },
+          "com.apple.Virtualization.VirtualMachine": {
+            "rss_kib": [
+              147680,
+              147888
+            ],
+            "footprint_bytes": [
+              114262568,
+              114475560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "guests": [
+        {
+          "boot": "c1fec6ea-b43c-4589-884c-fd8662baecfe",
+          "mem_total_kib": 477752
+        },
+        {
+          "boot": "4579ce19-194c-4472-a054-b225649443f3",
+          "mem_total_kib": 477752
+        },
+        {
+          "boot": "ed441e74-dc87-4eda-974c-2c2fe88987bd",
+          "mem_total_kib": 477752
+        }
+      ],
+      "samples": [
+        {
+          "blood-sandbox": {
+            "rss_kib": [
+              10320,
+              10336,
+              10352
+            ],
+            "footprint_bytes": [
+              3129920,
+              3146304,
+              3162688
+            ]
+          },
+          "com.apple.Virtualization.VirtualMachine": {
+            "rss_kib": [
+              147616,
+              147920,
+              147328
+            ],
+            "footprint_bytes": [
+              114197032,
+              114508328,
+              113869328
+            ]
+          }
+        },
+        {
+          "blood-sandbox": {
+            "rss_kib": [
+              10320,
+              10336,
+              10352
+            ],
+            "footprint_bytes": [
+              3129920,
+              3146304,
+              3162688
+            ]
+          },
+          "com.apple.Virtualization.VirtualMachine": {
+            "rss_kib": [
+              147616,
+              147920,
+              147328
+            ],
+            "footprint_bytes": [
+              114197032,
+              114508328,
+              113869328
+            ]
+          }
+        },
+        {
+          "blood-sandbox": {
+            "rss_kib": [
+              10320,
+              10336,
+              10352
+            ],
+            "footprint_bytes": [
+              3129920,
+              3146304,
+              3162688
+            ]
+          },
+          "com.apple.Virtualization.VirtualMachine": {
+            "rss_kib": [
+              147616,
+              147920,
+              147328
+            ],
+            "footprint_bytes": [
+              114197032,
+              114508328,
+              113869328
+            ]
+          }
+        },
+        {
+          "blood-sandbox": {
+            "rss_kib": [
+              10320,
+              10336,
+              10352
+            ],
+            "footprint_bytes": [
+              3129920,
+              3146304,
+              3162688
+            ]
+          },
+          "com.apple.Virtualization.VirtualMachine": {
+            "rss_kib": [
+              147616,
+              147920,
+              147328
+            ],
+            "footprint_bytes": [
+              114197032,
+              114508328,
+              113869328
+            ]
+          }
+        },
+        {
+          "blood-sandbox": {
+            "rss_kib": [
+              10320,
+              10336,
+              10352
+            ],
+            "footprint_bytes": [
+              3129920,
+              3146304,
+              3162688
+            ]
+          },
+          "com.apple.Virtualization.VirtualMachine": {
+            "rss_kib": [
+              147616,
+              147920,
+              147328
+            ],
+            "footprint_bytes": [
+              114197032,
+              114508328,
+              113869328
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "guests": [
+        {
+          "boot": "c1fec6ea-b43c-4589-884c-fd8662baecfe",
+          "mem_total_kib": 477752
+        },
+        {
+          "boot": "4579ce19-194c-4472-a054-b225649443f3",
+          "mem_total_kib": 477752
+        },
+        {
+          "boot": "ed441e74-dc87-4eda-974c-2c2fe88987bd",
+          "mem_total_kib": 477752
+        },
+        {
+          "boot": "a0129fbe-d19e-470a-a7f6-da263625cc4c",
+          "mem_total_kib": 477752
+        }
+      ],
+      "samples": [
+        {
+          "blood-sandbox": {
+            "rss_kib": [
+              10320,
+              10304,
+              10352,
+              10352
+            ],
+            "footprint_bytes": [
+              3129920,
+              3113536,
+              3162688,
+              3162688
+            ]
+          },
+          "com.apple.Virtualization.VirtualMachine": {
+            "rss_kib": [
+              147760,
+              147824,
+              147376,
+              147024
+            ],
+            "footprint_bytes": [
+              114344488,
+              114393640,
+              113902096,
+              113639976
+            ]
+          }
+        },
+        {
+          "blood-sandbox": {
+            "rss_kib": [
+              10320,
+              10304,
+              10352,
+              10352
+            ],
+            "footprint_bytes": [
+              3129920,
+              3113536,
+              3162688,
+              3162688
+            ]
+          },
+          "com.apple.Virtualization.VirtualMachine": {
+            "rss_kib": [
+              147760,
+              147824,
+              147376,
+              147024
+            ],
+            "footprint_bytes": [
+              114344488,
+              114393640,
+              113902096,
+              113639976
+            ]
+          }
+        },
+        {
+          "blood-sandbox": {
+            "rss_kib": [
+              10320,
+              10304,
+              10352,
+              10352
+            ],
+            "footprint_bytes": [
+              3129920,
+              3113536,
+              3162688,
+              3162688
+            ]
+          },
+          "com.apple.Virtualization.VirtualMachine": {
+            "rss_kib": [
+              147760,
+              147824,
+              147376,
+              147024
+            ],
+            "footprint_bytes": [
+              114344488,
+              114393640,
+              113902096,
+              113639976
+            ]
+          }
+        },
+        {
+          "blood-sandbox": {
+            "rss_kib": [
+              10320,
+              10304,
+              10352,
+              10352
+            ],
+            "footprint_bytes": [
+              3129920,
+              3113536,
+              3162688,
+              3162688
+            ]
+          },
+          "com.apple.Virtualization.VirtualMachine": {
+            "rss_kib": [
+              147760,
+              147824,
+              147376,
+              147024
+            ],
+            "footprint_bytes": [
+              114344488,
+              114393640,
+              113902096,
+              113639976
+            ]
+          }
+        },
+        {
+          "blood-sandbox": {
+            "rss_kib": [
+              10320,
+              10304,
+              10352,
+              10352
+            ],
+            "footprint_bytes": [
+              3129920,
+              3113536,
+              3162688,
+              3162688
+            ]
+          },
+          "com.apple.Virtualization.VirtualMachine": {
+            "rss_kib": [
+              147760,
+              147824,
+              147376,
+              147024
+            ],
+            "footprint_bytes": [
+              114344488,
+              114393640,
+              113902096,
+              113639976
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

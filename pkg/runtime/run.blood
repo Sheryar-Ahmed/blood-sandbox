@@ -1,0 +1,77 @@
+namespace runtime
+
+pub service Backend {
+    fn boot() -> bool
+    fn stop() -> bool
+    fn expired() -> bool { false }
+    fn local_peer() -> bool { false }
+    fn send(bytes: [u8]) -> bool
+    fn receive(mut bytes: [u8]) -> bool
+    fn output(stderr: bool, bytes: [u8]) -> bool
+}
+
+@derive(Copy, Eq, Show)
+pub enum Outcome { Invalid, BootFailed, Timeout, TransportFailed, Limit, StopFailed, CompileFailed { status: u8 }, Completed { status: u8 } }
+
+// Admission happens before allocating the VM. Every boot attempt owns a stop,
+// even when configuration, start or the readiness handshake failed.
+pub fn valid(kind: wire.Kind, data: [u8]) -> bool {
+    match kind {
+        .Exec | .Stream => { if !wire.valid_argv(data) { return false } },
+        .Code => {
+            if data.len() == 0 || data.len() > 16384 || wire.from_code(data[0]) is .None { return false }
+        },
+        _ => return false
+    }
+    true
+}
+
+pub fn run(kind: wire.Kind, data: [u8]) -> Outcome needs { Backend } {
+    bounded_run(kind, data, 1048576)
+}
+
+// Browser protocol frames include escaped Markdown, base64 PNG and request events.
+// The adapter checks each decoded artifact against the ordinary 1 MiB limit.
+pub fn render(data: [u8]) -> Outcome needs { Backend } {
+    bounded_run(.Stream, data, 8388608)
+}
+
+priv fn bounded_run(kind: wire.Kind, data: [u8], limit: u64) -> Outcome needs { Backend } {
+    if !valid(kind, data) { return .Invalid }
+    let result: Outcome = if Backend.boot() { bounded_exchange(kind, data, limit) } else { .BootFailed }
+    let timeout = result != .BootFailed && Backend.expired()
+    if !Backend.stop() { return .StopFailed }
+    if timeout { return .Timeout }
+    result
+}
+
+pub fn exchange(kind: wire.Kind, data: [u8]) -> Outcome needs { Backend } {
+    bounded_exchange(kind, data, 1048576)
+}
+
+priv fn bounded_exchange(kind: wire.Kind, data: [u8], limit: u64) -> Outcome needs { Backend } {
+    if !Backend.send(wire.encode(kind, data.len())) || !Backend.send(data) {
+        return .TransportFailed
+    }
+    let remaining = limit
+    let header: [u8; 4] = [0, 0, 0, 0]
+    let body = std.bytes.Bytes.zeroed(16384)
+    loop {
+        if !Backend.receive(mut header) { return .TransportFailed }
+        let .Some(h) = wire.decode(header) else { return .TransportFailed }
+        if h.kind == .Exec || h.kind == .Code || h.kind == .Stream { return .TransportFailed }
+        if (h.kind == .Stdout || h.kind == .Stderr) && h.size > remaining { return .Limit }
+        if !Backend.receive(mut body.slice_mut(0, h.size)) { return .TransportFailed }
+        if h.kind == .Failure {
+            if !Backend.local_peer() { return .TransportFailed }
+            return match body.view_of()[0] { 1 => .Timeout, 2 => .Limit, 3 => .Invalid, _ => .TransportFailed }
+        }
+        if h.kind == .Exit { return .Completed(body.view_of()[0]) }
+        if h.kind == .CompileExit {
+            if kind != .Code || data[0] != wire.code(.Blood) || body.view_of()[0] == 0 { return .TransportFailed }
+            return .CompileFailed(body.view_of()[0])
+        }
+        if !Backend.output(h.kind == .Stderr, body.view_range(0, h.size)) { return .TransportFailed }
+        remaining -= h.size
+    }
+}

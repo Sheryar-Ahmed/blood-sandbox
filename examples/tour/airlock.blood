@@ -1,0 +1,34 @@
+namespace app
+
+// Each door goes from 0 (closed) to 1 (checked) to 2 (open).
+// Try both possible next moves at every step. Only four moves exist.
+fn can_advance(door: u8, other: u8, interlock: bool) -> bool {
+    if door == 0 { return other != 2 }
+    door == 1 && (!interlock || other != 2)
+}
+
+fn explore(a: u8, b: u8, interlock: bool, path: str) -> str {
+    if a == 2 && b == 2 { return "Both open:$path" }
+    if can_advance(a, b, interlock) {
+        let action = if a == 0 { "check A" } else { "open A" }
+        let hit = explore(a + 1, b, interlock, "$path $action;")
+        if !hit.is_empty() { return hit }
+    }
+    if can_advance(b, a, interlock) {
+        let action = if b == 0 { "check B" } else { "open B" }
+        return explore(a, b + 1, interlock, "$path $action;")
+    }
+    ""
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let interlock = false
+    let path = explore(0, 0, interlock, "")
+    let result = if path.is_empty() { "No unsafe path" } else { path }
+    std.sys.Stdio.write_out("$result\n")?
+}
+
+test "interlock prevents two open doors" {
+    assert explore(0, 0, true, "").is_empty()
+    assert !explore(0, 0, false, "").is_empty()
+}

@@ -1,0 +1,12 @@
+{"disk_bytes": 582373376, "version": "v0.1.0 linux-amd64 base,bash,blood,browser,node,python", "warmup": 1}
+{"index": 0, "create_ms": 143.894592, "build_ms": 1059.630169, "reads": 69085, "bytes": 276354048}
+{"index": 1, "create_ms": 143.273718, "build_ms": 1091.564009, "reads": 69019, "bytes": 276089856}
+{"index": 2, "create_ms": 147.150371, "build_ms": 1041.860412, "reads": 69151, "bytes": 276618240}
+{"index": 3, "create_ms": 135.69808, "build_ms": 1065.5385, "reads": 69118, "bytes": 276486144}
+{"index": 4, "create_ms": 129.632578, "build_ms": 1024.030017, "reads": 69085, "bytes": 276354048}
+{"index": 5, "create_ms": 134.34128, "build_ms": 1015.822752, "reads": 69118, "bytes": 276486144}
+{"index": 6, "create_ms": 138.3939, "build_ms": 1078.179223, "reads": 69118, "bytes": 276486144}
+{"index": 7, "create_ms": 141.97544, "build_ms": 1061.29476, "reads": 69118, "bytes": 276486144}
+{"index": 8, "create_ms": 139.126352, "build_ms": 1034.519778, "reads": 69085, "bytes": 276354048}
+{"index": 9, "create_ms": 138.692065, "build_ms": 1033.195032, "reads": 69085, "bytes": 276354048}
+{"index": 10, "create_ms": 139.22304, "build_ms": 1053.831997, "reads": 69118, "bytes": 276486144}

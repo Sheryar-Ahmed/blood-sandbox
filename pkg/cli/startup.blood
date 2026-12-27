@@ -1,0 +1,43 @@
+namespace cli
+
+priv struct Startup { next: u64, names: str, browser: bool, disks: i32, seconds: i32 }
+
+// Stop parsing at the guest command boundary. A source file implicitly asks
+// for its own runtime only when there is no explicit language list.
+priv fn startup(start: u64, create: bool, run: bool) -> Option<Startup> needs { std.sys.Env } {
+    let pos = start
+    let names = "blood"
+    let browser = false
+    let explicit = false
+    let seconds: i32 = 0
+    loop {
+        let flag = std.sys.Env.arg(pos) ?? ""
+        if flag == "--languages" && !explicit {
+            names = std.sys.Env.arg(pos + 1) ?? ""
+            explicit = true
+            pos += 2
+        } else if flag == "--browser" && !browser {
+            browser = true
+            pos += 1
+        } else if flag == "--ttl" && create && seconds == 0 {
+            let .Some(ttl) = runtime.ttl(std.sys.Env.arg(pos + 1) ?? "") else { return .None }
+            seconds = ttl
+            pos += 2
+        } else {
+            if !run && std.sys.Env.arg(pos) is .Some(_) { return .None }
+            if run && flag != "--" {
+                let source = if flag == "--lang" { std.sys.Env.arg(pos + 1) ?? "" }
+                             else { std.path.extension(flag) ?? "" }
+                let .Some(lang) = wire.language(source) else { return .None }
+                if !explicit { names = source }
+                let .Some(bits) = runtime.languages(names) else { return .None }
+                if (bits & runtime.disk(lang)) == 0 { return .None }
+            }
+            break
+        }
+    }
+    let .Some(bits) = runtime.languages(names) else { return .None }
+    .Some(Startup { next: pos, names: names, browser: browser,
+                    disks: bits + if browser { 16 } else { 0 },
+                    seconds: if seconds == 0 { 600 } else { seconds } })
+}

@@ -1,0 +1,26 @@
+namespace wire
+
+@derive(Copy, Eq, Show)
+pub enum Language { Blood, Python, JavaScript, TypeScript, Bash }
+
+pub fn language(name: str) -> Option<Language> {
+    match name {
+        "blood" => .Some(.Blood),
+        "py" | "python" => .Some(.Python),
+        "js" | "javascript" => .Some(.JavaScript),
+        "ts" | "typescript" => .Some(.TypeScript),
+        "sh" | "bash" => .Some(.Bash),
+        _ => .None
+    }
+}
+
+pub fn code(lang: Language) -> u8 {
+    match lang { .Blood => 1, .Python => 2, .JavaScript => 3, .TypeScript => 4, .Bash => 5 }
+}
+
+pub fn from_code(id: u8) -> Option<Language> {
+    match id {
+        1 => .Some(.Blood), 2 => .Some(.Python), 3 => .Some(.JavaScript),
+        4 => .Some(.TypeScript), 5 => .Some(.Bash), _ => .None
+    }
+}

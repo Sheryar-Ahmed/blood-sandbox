@@ -1,0 +1,24 @@
+namespace app
+
+fn has_byte(data: [u8], b: u8) -> bool {
+    let needle = std.simd.u8x32.splat(b)
+    let pos: u64 = 0
+    while pos + 32 <= data.len() {
+        let block = std.simd.u8x32.load(data, pos)
+        if (block == needle).any() { return true }
+        pos += 32
+    }
+    // A final partial block needs no out-of-bounds load.
+    data[pos..].any { byte => byte == b }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let line = b"2026-12-27 GET /quote status=200 time=7ms"
+    let found = has_byte(line, 47) // ASCII slash
+    std.sys.Stdio.write_out("Found slash: $found\n")?
+}
+
+test "handle the tail" {
+    assert has_byte(b"01234567890123456789012345678901/", 47)
+    assert !has_byte(b"", 47)
+}

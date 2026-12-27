@@ -1,0 +1,35 @@
+namespace runtime
+
+// These are lifecycle tests only. VM claims come exclusively from tests/boots.py.
+layer Broken: Backend {
+    fn boot() -> bool { false }
+    fn stop() -> bool { false }
+    fn send(_bytes: [u8]) -> bool { false }
+    fn receive(mut _bytes: [u8]) -> bool { false }
+    fn output(_stderr: bool, _bytes: [u8]) -> bool { false }
+}
+
+layer LostChannel: Backend {
+    fn boot() -> bool { true }
+    fn stop() -> bool { true }
+    fn send(_bytes: [u8]) -> bool { true }
+    fn receive(mut _bytes: [u8]) -> bool { false }
+    fn output(_stderr: bool, _bytes: [u8]) -> bool { false }
+}
+
+test "reject admission before allocating" {
+    provide { Broken } {
+        assert run(.Exec, b"unterminated") == .Invalid
+        assert run(.Stream, b"unterminated") == .Invalid
+        assert run(.Code, [255]) == .Invalid
+        assert run(.Exit, [0]) == .Invalid
+    }
+}
+
+test "surface teardown failure even on partial boot" {
+    provide { Broken } { assert run(.Exec, b"id\0") == .StopFailed }
+}
+
+test "EOF is not a successful exit" {
+    provide { LostChannel } { assert run(.Exec, b"id\0") == .TransportFailed }
+}

@@ -1,0 +1,191 @@
+{
+  "host": {
+    "macos": "27.2.1",
+    "python": "3.9.6",
+    "model": "Apple M5 Pro",
+    "ram_bytes": 51539607552,
+    "revision": "e8b5e9ceb87cc8ee2e8f1c9be998590be057df72",
+    "sha256": {
+      "blood-sandbox": "dbbfa518b676eec746e21b8e8694f6939423012de130ec0544d9f1563b8dcc01",
+      "Image": "688bddc50a8df6972ec29014bfca87393acb38e2a39ceebbc8fdab90873aa3e6",
+      "initramfs.gz": "98c932f5fac8355331ad6ac27098787794fb620150403470cb557dd99615df43",
+      "base.sqfs": "785921e61d854912713a423d05b876f5040b8f70560bf907ab73d0f1cdb0f99d",
+      "blood.sqfs": "663703a01bae851b0ac1726d23f9f9bf04d99b78041f4e55ac6fba6a11e33125",
+      "mac_edits.py": "6794d97ae85433353821aaaffc7a53fa92ff932f3f3f0068fb3709798c2a6bf5"
+    }
+  },
+  "cleanup": "passed",
+  "rounds": [
+    {
+      "fresh": {
+        "total_ns": 6082529333,
+        "edits_ns": [
+          1269965291,
+          1240232292,
+          1187385667,
+          1171120417,
+          1213728541
+        ]
+      },
+      "shared": {
+        "total_ns": 1517483459,
+        "edits_ns": [
+          962750375,
+          79476667,
+          78624542,
+          80020833,
+          78369625
+        ],
+        "create_ns": 230827000,
+        "destroy_ns": 7156042
+      }
+    },
+    {
+      "shared": {
+        "total_ns": 1500200083,
+        "edits_ns": [
+          952880333,
+          83637333,
+          79230833,
+          79689375,
+          79118625
+        ],
+        "create_ns": 218755334,
+        "destroy_ns": 6697459
+      },
+      "fresh": {
+        "total_ns": 6158325667,
+        "edits_ns": [
+          1207748292,
+          1211312667,
+          1260896709,
+          1229611583,
+          1248683375
+        ]
+      }
+    },
+    {
+      "fresh": {
+        "total_ns": 6221831458,
+        "edits_ns": [
+          1218202709,
+          1257993417,
+          1252373167,
+          1241138125,
+          1252056166
+        ]
+      },
+      "shared": {
+        "total_ns": 1637983125,
+        "edits_ns": [
+          1037544500,
+          94488667,
+          88561500,
+          87447917,
+          86570417
+        ],
+        "create_ns": 235289375,
+        "destroy_ns": 7835958
+      }
+    },
+    {
+      "shared": {
+        "total_ns": 1552173917,
+        "edits_ns": [
+          996807625,
+          79184458,
+          78060417,
+          78154000,
+          79396959
+        ],
+        "create_ns": 233272666,
+        "destroy_ns": 7103542
+      },
+      "fresh": {
+        "total_ns": 6110487917,
+        "edits_ns": [
+          1172059000,
+          1290612042,
+          1254597375,
+          1205130958,
+          1188013875
+        ]
+      }
+    },
+    {
+      "fresh": {
+        "total_ns": 5886604250,
+        "edits_ns": [
+          1191965708,
+          1168273916,
+          1165051125,
+          1183623792,
+          1177622666
+        ]
+      },
+      "shared": {
+        "total_ns": 1509877250,
+        "edits_ns": [
+          969606500,
+          78724833,
+          78376334,
+          85429583,
+          78261333
+        ],
+        "create_ns": 212840167,
+        "destroy_ns": 6467166
+      }
+    },
+    {
+      "shared": {
+        "total_ns": 1519156750,
+        "edits_ns": [
+          972339042,
+          81511500,
+          79516958,
+          79676125,
+          78906208
+        ],
+        "create_ns": 219594916,
+        "destroy_ns": 7440333
+      },
+      "fresh": {
+        "total_ns": 6030344125,
+        "edits_ns": [
+          1181194083,
+          1247162000,
+          1215242042,
+          1179288833,
+          1207372875
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "rule": "Subtotal",
+      "sha256": "3d0c7361f1283d82d59b725bef21f27da97ea154712a1e80d06870708641c810",
+      "expected": "4200 2000 10000"
+    },
+    {
+      "rule": "Flat shipping",
+      "sha256": "8d5d5345dc156df2cc1f8eabf7fe2aedf33042881571a8eb79976de901a95589",
+      "expected": "4700 2500 10500"
+    },
+    {
+      "rule": "Free shipping threshold",
+      "sha256": "0775e2eed6eed2e85a00f8bfbe4c45f3f4de745142680d1bd8ba08def9c228d8",
+      "expected": "4700 2500 10000"
+    },
+    {
+      "rule": "Volume discount",
+      "sha256": "ba90884ec98857acaf682a562971140d4d31676f252877aefbde771024be66a8",
+      "expected": "4280 2500 9000"
+    },
+    {
+      "rule": "Sales tax",
+      "sha256": "56d0defb1a8ca92c4765f1dfb4573bda8e67a9532d275b5bdca9ea15dd0eaf7a",
+      "expected": "4582 2660 9720"
+    }
+  ]
+}

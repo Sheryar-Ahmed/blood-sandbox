@@ -1,0 +1,17 @@
+namespace app
+
+// Return a view into an input, without cloning either string.
+fn longer(left: str, right: str) -> view str {
+    if left.len() >= right.len() { left } else { right }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let moon = "Io"
+    let planet = "Jupiter"
+    let winner = longer(moon, planet)
+    std.sys.Stdio.write_out("$winner\n")?
+}
+
+test "a tie borrows the first input" {
+    assert longer("Mars", "Eris") == "Mars"
+}

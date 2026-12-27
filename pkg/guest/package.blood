@@ -1,0 +1,7 @@
+Package {
+    name: "guest"
+    entry: "guest.main"
+    caps: []
+    deps: [Dep { name: "wire", caps: [] }]
+    ffi: Ffi { symbols: ["bs_accept", "bs_read", "bs_write", "bs_stage", "bs_spawn", "bs_next", "bs_wait"] }
+}

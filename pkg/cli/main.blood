@@ -1,0 +1,215 @@
+namespace cli
+extern service Native {
+    fn input(seconds: i32, limit_mib: i32) -> i32 = "bs_input";
+    fn adapter(args: [u8]) -> i32 = "bs_adapter";
+    fn configure(disks: i32) -> i32 = "bs_configure";
+    fn launch(name: [u8], seconds: i32, languages: [u8], browser: i32) -> i32 = "bs_launch";
+    fn bind(name: [u8], seconds: i32, capacity: i32) -> i32 = "bs_bind";
+    fn release() -> i32 = "bs_unbind";
+    fn list() -> i32 = "bs_list";
+    fn absent() -> i32 = "bs_absent";
+    fn connect(name: [u8]) -> i32 = "bs_connect";
+    fn ready() -> i32 = "bs_ready";
+    fn remaining() -> i32 = "bs_remaining";
+    fn accept() -> i32 = "bs_accept_client";
+    fn peer_read(mut data: [u8]) -> i32 = "bs_peer_read";
+    fn peer_write(data: [u8]) -> i32 = "bs_peer_write";
+    fn close_peer() -> () = "bs_close_peer";
+    fn deadline(ms: i32) -> () = "bs_deadline";
+    fn expired() -> i32 = "bs_expired";
+    fn report(phase: [u8]) -> () = "bs_report";
+    fn capacity() -> i32 = "bs_capacity";
+    fn doctor() -> i32 = "bs_doctor";
+    fn boot() -> i32 = "bs_boot";
+    fn stop() -> i32 = "bs_stop";
+    fn read(mut data: [u8]) -> i32 = "bs_read";
+    fn write(data: [u8]) -> i32 = "bs_write";
+    fn output(stream: i32, data: [u8]) -> i32 = "bs_output";
+}
+
+layer Local: runtime.Backend needs { Native } {
+    fn boot() -> bool {
+        if Native.boot() != 0 { return false }
+        Native.deadline(15000)
+        true
+    }
+    fn stop() -> bool { Native.stop() == 0 }
+    fn expired() -> bool { Native.expired() != 0 }
+    fn send(bytes: [u8]) -> bool { Native.write(bytes) == 0 }
+    fn receive(mut bytes: [u8]) -> bool { Native.read(mut bytes) == 0 }
+    fn output(stderr: bool, bytes: [u8]) -> bool {
+        Native.output(if stderr { 2 } else { 1 }, bytes) == 0
+    }
+}
+
+priv fn finish(result: runtime.Outcome) -> u8 needs { Native, std.sys.Stdio } {
+    // Report out of band: guest output can never forge an SDK phase or timeout.
+    let phase = match result {
+        .Completed(_) => "execution", .CompileFailed(_) => "compile",
+        .Timeout => "timeout", .Limit => "truncated", _ => "setup"
+    }
+    Native.report(phase)
+    match result {
+        .Completed(code) => code,
+        .Timeout => { std.sys.Stdio.eprintln("sandbox: deadline exceeded"); 124 },
+        .CompileFailed(code) => { std.sys.Stdio.eprintln("sandbox: compile failed"); code },
+        .Invalid => { std.sys.Stdio.eprintln("missing command or language not enabled for this sandbox"); 64 },
+        error => { std.sys.Stdio.eprintln("sandbox: $error"); 125 }
+    }
+}
+
+priv fn script(path: str, name: str) -> u8 needs { Native, std.sys.Fs, std.sys.Stdio, runtime.Backend } fails { std.sys.IoError } {
+    let .Some(lang) = wire.language(name) else {
+        std.sys.Stdio.eprintln("expected blood, python, javascript, typescript or bash")
+        return 64
+    }
+    let data = std.bytes.Bytes.with_capacity(16385)
+    data.push_byte(wire.code(lang))
+    if path == "-" {
+        let .Ok(bytes) = try std.sys.Stdio.read_all_bytes(16383) else {
+            std.sys.Stdio.eprintln("expected up to 16383 bytes on stdin")
+            return 64
+        }
+        data.push_bytes(bytes)
+    } else {
+        let fd = std.sys.Fs.open(path, .ReadNonBlockNoFollow)?
+        defer std.sys.Fs.close_quiet(move fd)
+        if std.sys.Fs.stat_fd(fd)?.kind != .File {
+            std.sys.Stdio.eprintln("expected a regular file")
+            return 64
+        }
+        while data.len() < 16385 {
+            let left = 16385 - data.len()
+            if std.sys.Fs.read_some_max(fd, mut data, left)? == 0 { break }
+        }
+    }
+    if data.len() > 16384 {
+        std.sys.Stdio.eprintln("source exceeds 16383 bytes")
+        return 64
+    }
+    finish(runtime.run(.Code, data))
+}
+
+priv fn execute(offset: u64) -> u8 needs { Native, std.sys.Env, std.sys.Stdio, std.sys.Fs, runtime.Backend } fails { std.sys.IoError } {
+    let input = std.sys.Env.arg(offset + 1) ?? ""
+    if input == "--lang" && std.sys.Env.arg(offset + 4) is .None {
+        let name = std.sys.Env.arg(offset + 2) ?? ""
+        if std.sys.Env.arg(offset + 3) is .Some(path) { return script(path, name)? }
+    }
+    if input != "--" && input != "" && std.sys.Env.arg(offset + 2) is .None {
+        return script(input, std.path.extension(input) ?? "")?
+    }
+    if input != "--" {
+        std.sys.Stdio.eprintln("usage: blood-sandbox doctor | run FILE | run --lang LANG - | run -- COMMAND [ARGS...]")
+        return 64
+    }
+    return command_args(offset + 2, false)
+}
+
+priv fn command_args(start: u64, stream: bool) -> u8 needs { Native, std.sys.Env, std.sys.Stdio, runtime.Backend } {
+    let args = std.bytes.Bytes.with_capacity(256)
+    for i in start..(start + 65) {
+        let .Some(arg) = std.sys.Env.arg_bytes(i) else { break }
+        if args.len() + arg.len() >= 16384 || i == start + 64 {
+            std.sys.Stdio.eprintln("argv exceeds 64 arguments or 16384 bytes")
+            return 64
+        }
+        args.push_bytes(arg)
+        args.push_byte(0)
+    }
+    if stream { return finish(runtime.render(args)) }
+    finish(runtime.run(.Exec, args))
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs, std.sys.Process } fails { std.sys.IoError } {
+    provide { Native } {
+        let command = std.sys.Env.arg(0) ?? ""
+        let name = std.sys.Env.arg(1) ?? ""
+        if std.sys.Env.arg(0) is .None { return show_help("")? }
+        if command == "--json" || ((command == "help" || command == "--help") && name == "--json") {
+            return adapter()?
+        }
+        if command == "help" || help_flag(command) {
+            if std.sys.Env.arg(2) is .Some(_) {
+                std.sys.Stdio.eprintln("usage: blood-sandbox help [COMMAND]")
+                return 64
+            }
+            return show_help(if help_flag(name) { "help" } else { name })?
+        }
+        if help_flag(name) && std.sys.Env.arg(2) is .None {
+            return show_help(command)?
+        }
+        if command is "browser" | "scrape" | "map" | "crawl" | "agent" | "playground" { return adapter()? }
+        if command == "shell" {
+            let .Some(opts) = startup(1, true, false) else {
+                std.sys.Stdio.eprintln("expected shell [--ttl TIME] [--languages LIST|none] [--browser]")
+                return 64
+            }
+            if Native.configure(opts.disks) != 0 { return 125 }
+            let tty = Native.input(opts.seconds, 1) != 0
+            if tty { std.sys.Stdio.eprintln("Disposable Linux shell · offline · exit or Ctrl-D to discard") }
+            provide { Local } {
+                if tty { return finish(runtime.run(.Stream, b"sh\0-i\0+m\0")) }
+                return finish(runtime.run(.Stream, b"sh\0"))
+            }
+        }
+        if command == "__render" {
+            if Native.configure(16) != 0 { return 125 }
+            // 16 MiB document + 20 MiB assets in base64, plus control messages.
+            let _ = Native.input(15, 50)
+            provide { Local } { return command_args(1, true) }
+        }
+        if command == "read" || command == "write" {
+            let file = std.sys.Env.arg(2) ?? ""
+            if std.sys.Env.arg(3) is .Some(_) || !filename(file) {
+                std.sys.Stdio.eprintln("expected ID and a simple workspace filename")
+                return 64
+            }
+            provide { Client } { return workspace(name, file, command == "write") }
+        }
+        if command == "doctor" || command == "run" {
+            let group = command == "run" && name == "--count"
+            let .Some(opts) = startup(if group { 3 } else { 1 }, false, command == "run") else {
+                std.sys.Stdio.eprintln("expected [--languages blood,python,javascript,typescript,bash|none] [--browser] and an enabled language")
+                return 64
+            }
+            if Native.configure(opts.disks) != 0 { return 125 }
+            if command == "doctor" { return if Native.doctor() == 0 { 0 } else { 1 } }
+            if group { provide { std.tasks.PoolTasks } { return parallel(opts.next)? } }
+            provide { Local } { return execute(opts.next - 1)? }
+        }
+        if command == "ls" && std.sys.Env.arg(1) is .None {
+            return if Native.list() == 0 { 0 } else { 1 }
+        }
+        if command == "__lease" {
+            let .Some(seconds) = runtime.ttl(std.sys.Env.arg(2) ?? "") else { return 64 }
+            let .Some(opts) = startup(3, false, false) else { return 64 }
+            if Native.configure(opts.disks) != 0 { return 125 }
+            provide { Relay } { return serve(name, seconds, opts.disks) }
+        }
+        if command == "create" && name == "--name" {
+            let id = std.sys.Env.arg(2) ?? ""
+            let .Some(opts) = startup(3, true, false) else {
+                std.sys.Stdio.eprintln("expected [--ttl 10m] [--languages LIST|none] [--browser]")
+                return 64
+            }
+            if Native.configure(opts.disks) != 0 { return 125 }
+            if Native.launch(id, opts.seconds, opts.names, if opts.browser { 1 } else { 0 }) != 0 {
+                std.sys.Stdio.eprintln("create failed: check name, capacity and guest image")
+                return 125
+            }
+            std.sys.Stdio.write_out("$id\n")?
+            return 0
+        }
+        if (command == "destroy" || command == "inspect") && std.sys.Env.arg(2) is .None {
+            return control(name, command == "destroy")
+        }
+        if command == "exec" {
+            if Native.connect(name) != 0 { std.sys.Stdio.eprintln("session unavailable"); return 125 }
+            defer Native.close_peer()
+            provide { Client } { return execute(1)? }
+        }
+        std.sys.Stdio.eprintln("Unknown or incomplete command. Run 'blood-sandbox help' to list commands.")
+        64
+    }
+}
