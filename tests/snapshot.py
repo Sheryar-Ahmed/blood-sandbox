@@ -518,6 +518,71 @@ class CrawlRecoveryTest(unittest.TestCase):
         self.assertIn(self.site + '/landing', [r['url'] for r in rows])
         self.assertFalse([r for r in rows if 'error' in r])
 
+class MapTreeTest(unittest.TestCase):
+    site_tree = staticmethod(web['site_tree'])
+    tree_text = staticmethod(web['tree_text'])
+    map_output = staticmethod(web['map_output'])
+
+    def test_nests_by_path_in_discovery_order(self):
+        tree = self.site_tree('https://olostep.com/', [
+            'https://olostep.com/api-endpoints',
+            'https://olostep.com/pricing',
+            'https://olostep.com/api-endpoints/searches',
+            'https://olostep.com/api-endpoints/scrapes'])
+        self.assertEqual(self.tree_text(tree), [
+            'https://olostep.com/',
+            '  https://olostep.com/api-endpoints',
+            '    https://olostep.com/api-endpoints/searches',
+            '    https://olostep.com/api-endpoints/scrapes',
+            '  https://olostep.com/pricing'])
+
+    def test_marks_missing_parents_and_merges_aliases(self):
+        tree = self.site_tree('https://example.com/docs', [
+            'https://example.com/docs/',
+            'https://example.com/blog/2024/post',
+            'https://example.com/docs?page=2'])
+        self.assertEqual(self.tree_text(tree), [
+            'https://example.com/  (no page)',
+            '  https://example.com/docs',
+            '  https://example.com/docs/',
+            '    https://example.com/docs?page=2',
+            '  https://example.com/blog  (no page)',
+            '    https://example.com/blog/2024  (no page)',
+            '      https://example.com/blog/2024/post'])
+        docs = tree['children'][0]
+        self.assertEqual((docs['page'], docs['also']), (True, ['https://example.com/docs/']))
+
+    def test_redirected_host_and_foreign_links_stay_flat(self):
+        tree = self.site_tree('https://example.com/', ['https://www.example.com/a'])
+        self.assertEqual(self.tree_text(tree), [
+            'https://www.example.com/  (no page)',
+            '  https://example.com/',
+            '  https://www.example.com/a'])
+
+    def test_deep_paths_are_bounded(self):
+        url = 'https://example.com/' + '/'.join(['x'] * 1500)
+        lines = self.tree_text(self.site_tree('https://example.com/', [url]))
+        self.assertEqual(len(lines), web['TREE_DEPTH'] + 1)
+        self.assertEqual(lines[-1].strip(), url)
+
+    def test_formats(self):
+        import json
+        from types import SimpleNamespace
+        links = ['https://example.com/a', 'https://example.com/a/b']
+        def run(fmt):
+            result = {'mediaType': 'text/plain'}
+            opt = SimpleNamespace(format=fmt, output='-')
+            status, _, out, _ = self.map_output(opt, 'https://example.com/', links, result)
+            self.assertEqual(status, 0)
+            return out, result
+        out, result = run('list')
+        self.assertEqual((out, result['mediaType']), (b'https://example.com/a\nhttps://example.com/a/b\n', 'text/plain'))
+        out, _ = run('tree')
+        self.assertEqual(out, b'https://example.com/\n  https://example.com/a\n    https://example.com/a/b\n')
+        out, result = run('json')
+        self.assertEqual(result['mediaType'], 'application/json')
+        self.assertEqual(json.loads(out)['children'][0]['children'][0]['url'], 'https://example.com/a/b')
+
 
 if __name__ == '__main__':
     unittest.main()
