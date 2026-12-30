@@ -584,5 +584,34 @@ class MapTreeTest(unittest.TestCase):
         self.assertEqual(json.loads(out)['children'][0]['children'][0]['url'], 'https://example.com/a/b')
 
 
+class MapDefaultTest(unittest.TestCase):
+    """The real map parser: tree by default, list and json on request, map only."""
+
+    def parse(self, verb, *args):
+        ns = {'__name__': 'blood_adapter', 'PLAY_TOUR_SOURCES': {}}
+        for name in ('snapshot', 'assets', 'markdown', 'page', 'web', 'crawl', 'agent', 'playground', 'adapter'):
+            exec(compile((cli / f'{name}.py').read_text(), name, 'exec'), ns)
+        seen = []
+        ns['invoke'] = lambda command: (0, 'execution', b'', b'')  # doctor check
+        ns['site_map'] = lambda opt, limit, allowed, result: seen.append(opt) or (0, 'execution', b'', b'')
+        ns['site_crawl'] = lambda opt, *rest: seen.append(opt) or (0, 'execution', b'', b'')
+        ns['browser']([*args], {}, verb=verb)
+        return seen[0]
+
+    def test_tree_is_the_default(self):
+        self.assertEqual(self.parse('map', 'https://example.com/').format, 'tree')
+
+    def test_list_and_json_on_request(self):
+        for fmt in ('list', 'json', 'tree'):
+            self.assertEqual(self.parse('map', 'https://example.com/', '--format', fmt).format, fmt)
+
+    def test_rejected_values_and_verbs(self):
+        with self.assertRaises(ValueError):  # argparse exits; the adapter parser raises
+            self.parse('map', 'https://example.com/', '--format', 'xml')
+        with self.assertRaises(ValueError):
+            self.parse('crawl', 'https://example.com/', '--format', 'tree')
+        self.assertFalse(hasattr(self.parse('crawl', 'https://example.com/'), 'format'))
+
+
 if __name__ == '__main__':
     unittest.main()
