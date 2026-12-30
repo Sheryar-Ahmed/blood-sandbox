@@ -1,5 +1,6 @@
 """Exercise the embedded importer and real HTTP parser with no network access."""
 import io
+import json
 import os
 from pathlib import Path
 import runpy
@@ -376,6 +377,44 @@ class AssetTest(unittest.TestCase):
         with patch('socket.getaddrinfo') as dns, self.assertRaisesRegex(ValueError, 'timed out'):
             self.broker.get(*self.admit())
         dns.assert_not_called()
+
+
+class CrawlOrderTest(unittest.TestCase):
+    """A slow page must not idle the other tabs, and output keeps discovery order."""
+
+    def test_free_tab_passes_a_slow_sibling(self):
+        from types import SimpleNamespace
+        ns = {'__name__': 'blood_adapter'}
+        for name in ('snapshot', 'assets', 'markdown', 'page', 'web', 'crawl'):
+            exec(compile((cli / f'{name}.py').read_text(), name, 'exec'), ns)
+        site = 'https://example.com'
+        children = [f'{site}/p{i}' for i in range(1, 7)]
+        release, started, lock, passed = threading.Event(), [], threading.Lock(), []
+
+        class Browser:
+            def has_capacity(self):
+                return True
+
+            def visit(self, opt, url, limit, page, check_page=None, links=False):
+                parts = ns['_snapshot_url'](url)
+                check_page(parts, None, None)
+                with lock:
+                    started.append(parts.path)
+                    if len(started) == 5:  # /p1 is still loading: 3 pages passed it.
+                        release.set()
+                if parts.path == '/p1':
+                    passed.append(release.wait(5))
+                page.update(url=url, assets={}, links=children if parts.path == '/' else [])
+                return parts.path.encode(), None
+
+        opt = SimpleNamespace(source=site + '/', max_depth=1, limit=7, concurrency=2, delay_ms=0,
+                              resume=None, timeout=60, max_download_mib=1, output='-')
+        crawl = ns['Crawl'](opt, 1 << 20, None, None)
+        crawl.scope.rules['example.com'] = []
+        crawl.batch(Browser())
+        self.assertEqual(passed, [True], 'other tabs waited behind the slow page')
+        urls = [json.loads(line)['url'] for line in bytes(crawl.out).splitlines()]
+        self.assertEqual(urls, [site + '/'] + children)
 
 
 if __name__ == '__main__':

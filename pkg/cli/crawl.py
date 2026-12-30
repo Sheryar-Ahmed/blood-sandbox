@@ -8,6 +8,7 @@ import time
 
 
 CRAWL_BATCH = 100
+CRAWL_WINDOW = 8  # Finished pages per tab held back so output stays in discovery order.
 
 
 @contextmanager
@@ -151,23 +152,36 @@ class Crawl:
             self.pending.popleft()
 
     def batch(self, browser):
-        # Keep a bounded in-flight window. Drain in discovery order so a fast
-        # sibling cannot jump ahead in the output or take the last link slots.
+        # Record in discovery order so a fast sibling cannot jump ahead in the
+        # output or take the last link slots. A free tab starts the next page
+        # while an older, slower page is still loading (no head-of-line wait);
+        # finished pages wait in a bounded window until their turn.
+        from concurrent.futures import FIRST_COMPLETED, wait
         active = deque()
         stop = min(self.opt.limit, self.count + CRAWL_BATCH)
         rotate_at = time.monotonic() + 7
+        window = CRAWL_WINDOW * self.opt.concurrency
         with ThreadPoolExecutor(max_workers=self.opt.concurrency) as tabs:
             while self.pending or active:
                 self.discard_seen()
-                while (self.pending and len(active) < self.opt.concurrency
+                # One snapshot drives both the refill and the wait below. Two
+                # separate looks race with a page finishing in between.
+                loading = [task for _, task in active if not task.done()]
+                while (self.pending and len(loading) < self.opt.concurrency and len(active) < window
                        and self.count + len(active) < stop and not self.budget.failure()
                        and browser.has_capacity() and time.monotonic() < rotate_at
-                       and len(active) * self.scope.delay < 4):
+                       and len(loading) * self.scope.delay < 4):
                     url, depth = self.pending.popleft()
                     active.append((url, tabs.submit(self.visit, browser, url, depth)))
+                    loading.append(active[-1][1])
                     self.discard_seen()
                 if not active:
                     break
+                if not active[0][1].done():
+                    # Wake when any page finishes (the oldest included), then
+                    # refill free tabs. Never block on the oldest page alone.
+                    wait(loading, return_when=FIRST_COMPLETED)
+                    continue
                 url, task = active.popleft()
                 row, links = task.result()
                 if self.budget.failure():
