@@ -583,6 +583,26 @@ class MapTreeTest(unittest.TestCase):
         self.assertEqual(result['mediaType'], 'application/json')
         self.assertEqual(json.loads(out)['children'][0]['children'][0]['url'], 'https://example.com/a/b')
 
+    def test_start_address_as_typed(self):
+        import json
+        from types import SimpleNamespace
+        links = ['https://docs.olostep.com/sdks']
+        expected = ['https://docs.olostep.com/', '  https://docs.olostep.com/sdks']
+        for source in ('docs.olostep.com', 'https://docs.olostep.com/#intro', 'https://docs.olostep.com'):
+            opt = SimpleNamespace(format='tree', output='-')
+            out = self.map_output(opt, source, links, {})[2]
+            self.assertEqual(out.decode().splitlines(), expected, source)
+        opt = SimpleNamespace(format='json', output='-')
+        tree = json.loads(self.map_output(opt, 'docs.olostep.com', [], {})[2])
+        self.assertEqual(tree, {'url': 'https://docs.olostep.com/', 'page': True, 'children': []})
+
+    def test_json_is_compact(self):
+        from types import SimpleNamespace
+        links = ['https://example.com/a', 'https://example.com/a/b']
+        out = self.map_output(SimpleNamespace(format='json', output='-'), 'https://example.com/', links, {})[2]
+        self.assertEqual(out.count(b'\n'), 1)
+        self.assertNotIn(b': ', out)
+
 
 class MapDefaultTest(unittest.TestCase):
     """The real map parser: tree by default, list and json on request, map only."""

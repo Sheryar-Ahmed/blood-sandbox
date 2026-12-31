@@ -221,11 +221,13 @@ def tree_text(node, depth=0):
 def map_output(opt, source, links, result):
     if opt.format == 'list':
         return site_output(opt, result, ''.join(url + '\n' for url in links).encode())
-    tree = site_tree(source, links)
+    # The start address as typed may lack https:// or carry a #fragment; use the page it names.
+    tree = site_tree(page_key(_snapshot_url(source)), links)
     if opt.format == 'json':
         import json
         result['mediaType'] = 'application/json'
-        return site_output(opt, result, (json.dumps(tree, indent=2) + '\n').encode())
+        # Compact: indentation would double the size and reach the 1 MiB limit sooner.
+        return site_output(opt, result, (json.dumps(tree, separators=(',', ':')) + '\n').encode())
     return site_output(opt, result, ('\n'.join(tree_text(tree)) + '\n').encode())
 
 
