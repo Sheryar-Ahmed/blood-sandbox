@@ -33,7 +33,7 @@ On both hosts, the registry is a per-UID 0700 directory in /tmp. A short exclusi
 
 The SDK invokes the CLI without a host shell. An inherited status pipe separates structured phase information from untrusted guest output. The SDK has no independent hypervisor, network or language dispatch logic. Client cancellation closes the transport and discards the entire VM. No attempt is made to resume a partially consumed stream.
 
-Admission uses per-invocation and per-registry limits, not a unified quota across every process. Deadlines and output budgets are per command. Image assembly is a developer step, not a concurrent installation service. Selecting the Blood compiler uses two vCPUs and 3 GiB RAM; without it the VM uses one vCPU and 512 MiB.
+Admission uses per-invocation and per-registry limits, not a unified quota across every process. Deadlines and output budgets are per command. Image assembly is a developer step, not a concurrent installation service. Selecting the Blood compiler uses two vCPUs and 3 GiB RAM; without it the VM uses one vCPU and 512 MiB. On Linux, a VM with Blood Browser and without the compiler uses two vCPUs and 512 MiB; macOS keeps one vCPU.
 
 ## Runtime packs
 
